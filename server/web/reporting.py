@@ -89,6 +89,9 @@ class Line:
     r_travel: int = 0
     r_pause: int = 0
     running: bool = False
+    # the first start and the last end of its work, None without work (the timesheet)
+    work_start: datetime = None
+    work_end: datetime = None
 
     @property
     def reported(self):
@@ -170,11 +173,12 @@ def lines(entry, segments, rules, now, tz):
             if kind in secs:
                 secs[kind] += _seconds(a, b)
         first, last = min(p[1] for p in parts), max(p[2] for p in parts)
+        worked = [p for p in parts if p[0] == "WORK"]
         pause = _seconds(first, last) - secs["WORK"] - secs["TRAVEL"]
         out.append(Line(
             entry, day, first, last, secs["WORK"], secs["TRAVEL"], max(pause, 0),
             rules.work.apply(secs["WORK"]), rules.travel.apply(secs["TRAVEL"]), rules.pause.apply(max(pause, 0)),
-            running,
+            running, min((p[1] for p in worked), default=None), max((p[2] for p in worked), default=None),
         ))
     return out
 

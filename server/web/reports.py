@@ -6,7 +6,7 @@ app's report lines rounded with each owner's rules (web/reporting.py). Both are 
 sorted and chosen (web/tables.py), exported as shown, and printed; the CSV of the entries stays as it was.
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
@@ -14,13 +14,14 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 
 from accounts.models import Profile
 
 from records.models import ActivityKind, Attachment, Segment
 
-from . import data, formats, reporting, states, tables
+from . import data, formats, reporting, states, tables, timesheet
 from .tables import Column, cell
 from .templatetags import at
 
@@ -399,6 +400,8 @@ def _report(request, mode):
         "rows": request.GET.get("rows", ""),
         "columns": [{"key": c.key, "label": c.label, "on": c.key in table.chosen} for c in table.columns],
         "sorted": table.sort, "direction": table.direction,
+        # the timesheet is a table of times as the CSV: the policy that allows one allows it
+        "sheets": SHEETS if "csv" in formats_ else (), "months": _months(),
         "absences": absences if mode == SUMMARY else [], "reader": reader,
         "companies": user.companies.all() if reader else data.companies(user), "people": people,
         "exports": formats_, "export_long": (until - since).days + 1 > longest, "export_max": longest,
@@ -408,6 +411,50 @@ def _report(request, mode):
         "person": next((p for p in (people or []) if str(p.pk) == request.GET.get("person")), None),
         "now": timezone.localtime(),
     })
+
+
+SHEETS = ("ods", "xlsx", "csv")
+
+
+def _months():
+    """[(label, first day, last day)] of the last month and this one, the usual periods."""
+    first = timezone.localdate().replace(day=1)
+    before = first - timedelta(days=1)
+    after = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    return [(_("Mese scorso"), before.replace(day=1), before), (_("Questo mese"), first, after)]
+
+
+@login_required
+def report_sheet(request, fmt):
+    """The timesheet (web/timesheet.py) of the period, company and person of the page; the absences are not in it."""
+    if fmt not in SHEETS:
+        raise Http404
+    since, until = _period(request)
+    why = _refuse(request.user, "csv", since, until)
+    if why:
+        return HttpResponse(why, status=403, content_type="text/plain; charset=utf-8")
+    people, rows = {}, []
+    for r in _records(_lines(request, since, until)):
+        owner = r["e"].owner
+        if owner.pk not in people:
+            name = _name(owner)
+            if any(name == n for _q, n in people.values()):
+                # two people of the same name are not one
+                name = f"{name} ({owner.username})"
+            people[owner.pk] = reporting.rules_for(owner).work.quantum, name
+        rows.append(timesheet.row(r, *people[owner.pk]))
+    asked = data.parse_uid(request.GET.get("company"))
+    company = next((c.name for c in data.companies(request.user) if c.uid == asked), "") if asked else ""
+    name = timesheet.filename(company, since, until)
+    if fmt == "csv":
+        response, w = tables.csv_response("timesheet")
+        w.writerows(timesheet.csv_rows(rows, _cell))
+    elif fmt == "ods":
+        response = HttpResponse(timesheet.ods(rows), content_type=timesheet.ODS_TYPE)
+    else:
+        response = HttpResponse(timesheet.xlsx(rows), content_type=timesheet.XLSX_TYPE)
+    response["Content-Disposition"] = content_disposition_header(True, f"{name}.{fmt}")
+    return response
 
 
 def _refuse(user, fmt, since, until):

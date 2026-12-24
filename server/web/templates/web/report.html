@@ -21,14 +21,18 @@
 		<hr><a href="?f=1{% if rows %}&amp;rows={{ rows }}{% endif %}{% if f.from %}&amp;from={{ f.from|urlencode }}{% endif %}{% if f.to %}&amp;to={{ f.to|urlencode }}{% endif %}">{% translate "Colonne predefinite" %}</a>
 	</div></details>
 	<button>{% translate "Aggiorna" %}</button>
+	<span class="months">{% for label, first, last in months %}<a href="?{% query f from=first|date:'Y-m-d' to=last|date:'Y-m-d' %}">{{ label }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</span>
 </form>
-<p class="actions export no-print">
+<div class="actions export no-print">
 	{% if exports and not export_long %}{% for fmt in exports %}<a class="button" href="{% url 'report_export' mode fmt %}?{{ request.GET.urlencode }}">{% icon "download" %}{{ fmt|upper }}</a>{% endfor %}{% endif %}
+	{% if sheets and not export_long %}<details class="dropdown"><summary class="button">{% translate "Rendicontazione" %} ▾</summary><div class="menu">
+		{% for fmt in sheets %}<a href="{% url 'report_sheet' fmt %}?{{ request.GET.urlencode }}">{% icon "download" %}{{ fmt|upper }}</a>{% endfor %}
+	</div></details>{% endif %}
 	<button type="button" class="tonal" data-print hidden>{% translate "Stampa / PDF" %}</button>
 	{% if exports and export_long %}<span class="doc">{% blocktranslate with n=export_max %}L'esportazione è consentita fino a {{ n }} giorni.{% endblocktranslate %}</span>{% endif %}
 	{% if not exports %}<span class="doc">{% translate "L'esportazione non è consentita dalla policy." %}</span>{% endif %}
 	{% if exports and mode == "detail" %}<a class="button" href="{% url 'report_csv' %}?{{ request.GET.urlencode }}" title="{% translate 'Una riga per attività e giorno, tutte le colonne, con i minuti registrati' %}">{% icon "download" %}{% translate "CSV completo" %}</a>{% endif %}
-</p>
+</div>
 <section class="card">{% include "web/_table.html" with klass=mode %}</section>
 {% if mode == "summary" %}<p class="doc">{% translate "Tempi arrotondati come nel report dell'app, con le regole della policy di ciascuno (altrimenti quelle predefinite); sotto, in piccolo, i tempi registrati. Un'attività a cavallo di più giorni conta in ciascuno." %}</p>{% endif %}
 {% if rows == "segment" %}<p class="doc">{% translate "Una riga per tratto (lavoro, viaggio, pausa, assenza) nel giorno in cui inizia, con i minuti registrati: l'arrotondamento e il riporto al giorno prima valgono per l'attività, quindi i totali qui possono differire dal riepilogo." %}</p>{% elif mode == "detail" %}<p class="doc">{% translate "Una riga per attività e giorno, come i totali del riepilogo. Km, spese e allegati sono contati sulla prima riga di un'attività nel periodo." %}</p>{% endif %}

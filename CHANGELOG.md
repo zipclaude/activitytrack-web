@@ -113,6 +113,9 @@ with 0.9 are in its `CHANGELOG.md`.
   (docs/CONTAINER.md). Any key of `settings.ini` can come from the environment, `ATWEB_<SECTION>_<KEY>`, or from a file with
   `_FILE`; new keys `[server] trusted_proxies` (a proxy on another machine) and `serve_static`.
 
+- Reports: the timesheet of a period ("Rendicontazione") as ODS, XLSX or CSV, a row for each activity and day in fixed
+  columns, with formulas and the total; one sheet for each person. "Mese scorso" and "Questo mese" set the period.
+
 ### Behaviour
 
 - Names as in the app: the Home's group and filter entry "Dettagli mancanti" are "Incompleta" (the state's

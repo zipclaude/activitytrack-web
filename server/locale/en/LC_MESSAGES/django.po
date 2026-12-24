@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ActivityTrack Web\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 19:23+0100\n"
+"POT-Creation-Date: 2026-12-24 21:24+0100\n"
 "PO-Revision-Date: 2026-11-05 22:00+0100\n"
 "Last-Translator: ActivityTrack\n"
 "Language-Team: English\n"
@@ -1079,6 +1079,12 @@ msgstr "Activity detail"
 msgid "Report"
 msgstr "Report"
 
+msgid "Mese scorso"
+msgstr "Last month"
+
+msgid "Questo mese"
+msgstr "This month"
+
 msgid "l'esportazione in questo formato non è consentita dalla policy"
 msgstr "exporting in this format is not allowed by the policy"
 
@@ -1742,6 +1748,9 @@ msgstr "Columns"
 
 msgid "Colonne predefinite"
 msgstr "Default columns"
+
+msgid "Rendicontazione"
+msgstr "Timesheet"
 
 msgid "Stampa / PDF"
 msgstr "Print / PDF"
