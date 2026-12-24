@@ -260,6 +260,26 @@ class RunTests(UpdatesCase):
         self.assertIn("no valid signature", self.cfg.last_error)
         self.assertTrue(self.cfg.relayed)
 
+    def test_a_check_and_the_settings_page_do_not_undo_each_other(self):
+        """Settings saved while a check runs, and the other way round (issue activitytrack#199)."""
+        self.serve(self.signed())
+
+        def meanwhile(cfg, text, accept=fetch.accept):
+            UpdateSettings.objects.filter(pk=cfg.pk).update(poll_hours=48)
+            return accept(cfg, text)
+
+        with mock.patch.object(fetch, "accept", meanwhile):
+            self.assertEqual(fetch.run(self.cfg), "")
+        kept = self.refresh()
+        self.assertEqual((kept.poll_hours, bool(kept.payload)), (48, True))
+        self.client.force_login(self.admin)
+        stale = UpdateSettings.objects.get(pk=self.cfg.pk)
+        UpdateSettings.objects.filter(pk=self.cfg.pk).update(top_version="9.9")
+        with mock.patch.object(UpdateSettings, "for_org", return_value=stale):
+            self.client.post("/aggiornamenti/salva/", {"manifest_url": MANIFEST_URL, "poll_hours": "24", "channels": "prod", "enabled": "on"})
+        self.assertEqual(self.refresh().top_version, "9.9")
+        self.assertEqual(self.cfg.poll_hours, 24)
+
     def test_unreachable_address_is_an_error_not_a_crash(self):
         self.serve(self.signed())
         self.cfg.manifest_url = "https://example.org/other.json"

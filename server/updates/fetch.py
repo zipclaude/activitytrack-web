@@ -242,7 +242,9 @@ def run(cfg):
         error = f"{e.__class__.__name__}: {e}"[:300]
         log.exception("updates: the check of %s failed", cfg.org)
     cfg.last_error = error
-    cfg.save()
+    # what the check found only: an admin may have saved the settings while it ran
+    cfg.save(update_fields=["last_checked", "last_ok", "last_error", "payload", "issued", "top_version", "tops"])
+    cfg.refresh_from_db(fields=["channels", "enabled", "mirror"])
     try:
         if not error and cfg.mirror:
             mirror(cfg)

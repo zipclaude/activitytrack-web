@@ -86,7 +86,8 @@ def save(request):
     cfg.channels = ",".join(c for c in CHANNELS if c in request.POST.getlist("channels")) or "prod"
     cfg.enabled = request.POST.get("enabled") == "on"
     cfg.mirror = request.POST.get("mirror") == "on"
-    cfg.save()
+    # not what a check running meanwhile finds
+    cfg.save(update_fields=["manifest_url", "poll_hours", "channels", "enabled", "mirror"])
     relay.rebuild(cfg)
     log.info("updates: %s saved the settings of %s: url=%s channels=%s every=%sh enabled=%s mirror=%s",
              user, user.org, cfg.manifest_url, cfg.channels, cfg.poll_hours, cfg.enabled, cfg.mirror)
