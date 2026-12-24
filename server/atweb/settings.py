@@ -134,7 +134,7 @@ def _database():
     engine = INI.get("database", "engine", fallback="sqlite")
     if engine == "sqlite":
         return {
-            "ENGINE": "django.db.backends.sqlite3",
+            "ENGINE": "atweb.sqlite",
             "NAME": INI.get("database", "name", fallback=str(DATA_DIR / "activitytrack.sqlite3")),
             # writers wait instead of failing while another holds the lock
             "OPTIONS": {"timeout": 20},
