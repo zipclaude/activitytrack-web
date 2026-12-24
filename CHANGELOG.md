@@ -6,7 +6,7 @@ security fixes, each under "Security" with its reference.
 
 ## 1.0.0 (in pre-release)
 
-Pre-releases so far: 1.0.0-alfa-1, 1.0.0-alfa-2, 1.0.0-beta-1, 1.0.0-beta-2, 1.0.0-beta-3, 1.0.0-rc-1. The list is cumulative until the
+Pre-releases so far: 1.0.0-alfa-1, 1.0.0-alfa-2, 1.0.0-beta-1, 1.0.0-beta-2, 1.0.0-beta-3, 1.0.0-rc-1, 1.0.0-rc-2. The list is cumulative until the
 release. The activity model of 1.0 is the app's `docs/ACTIVITY-MODEL.md`; the breaks
 with 0.9 are in its `CHANGELOG.md`.
 
@@ -139,6 +139,11 @@ with 0.9 are in its `CHANGELOG.md`.
   `docs/SYNC.md` §1.1). A push is one transaction and the rules across an activity and
   its segments are judged on what the whole push leaves; data stored before is not
   refused for an old violation. The web's commands follow the same rules.
+- Master data in use (by activities, to-dos, other master data) cannot be deleted, from the web or a device: the
+  pages offer to archive it. The migration `records` 0012 brings back, archived, what was deleted while in use:
+  those deletions stopped the sync of the devices.
+- Sync: two devices at work on the same activity are put together (a closing wins, the activity is to check)
+  instead of being refused; a device whose cursor is ahead of the server (restored from a backup) is told so.
 
 Various bug fixes.
 
