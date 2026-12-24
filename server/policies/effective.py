@@ -40,6 +40,15 @@ def layers(user):
     return [p for p in (q.filter(profile="", user__isnull=True).first(), q.filter(profile=user.profile, user__isnull=True).first(), q.filter(user=user).first()) if p]
 
 
+def keep_a_policy(user, old_profile):
+    """
+    A user who left the profile whose policy was their only one: an empty policy of their own, or their phones would
+    keep the old one with its locks (a phone keeps its policy until another replaces it).
+    """
+    if not layers(user) and Policy.objects.filter(org=user.org, profile=old_profile, user__isnull=True).exists():
+        Policy.objects.create(org=user.org, user=user, data={}, revision=1)
+
+
 def merged(user):
     """The merged policy body of the user's scopes ({} without any); read once for a request's user (web.language)."""
     kept = getattr(user, "_request_policy", None)

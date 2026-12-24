@@ -14,6 +14,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from accounts.models import ACCENTS, DATE_FORMATS, THEMES, TIME_FORMATS, Organization, Profile, User
+from policies.effective import keep_a_policy
 from records.models import Company
 
 from . import data
@@ -87,6 +88,7 @@ def user_edit(request, pk=None):
             except ValidationError as e:
                 errors["password"] = " ".join(e.messages)
         if not errors:
+            had = User.objects.get(pk=u.pk).profile if u else None
             with transaction.atomic():
                 target.profile, target.is_active = profile, active
                 target.manager = managers.filter(pk=data.parse_pk(p.get("manager"))).first() if p.get("manager") and profile != Profile.READER else None
@@ -94,6 +96,8 @@ def user_edit(request, pk=None):
                     target.set_password(p["password"])
                 target.save()
                 target.companies.set(companies.filter(uid__in=[u for u in map(data.parse_uid, p.getlist("companies")) if u]) if profile in (Profile.READER, Profile.MANAGER) else [])
+                if had and had != profile:
+                    keep_a_policy(target, had)
             messages.success(request, _("Utente «%(name)s» salvato.") % {"name": target.get_full_name() or target.username})
             return redirect("user_edit", pk=target.pk)
         u_form = target

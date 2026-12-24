@@ -14,6 +14,7 @@ from django.utils.translation import gettext as _
 from accounts.models import Profile, User
 
 from .catalog import catalog, check_value, setting
+from .effective import layers
 from .models import Policy
 
 # a setting: not set / starting value (the user may change it) / locked / hidden
@@ -190,6 +191,12 @@ def _parse(post):
     return data, errors
 
 
+def _only_layer(policy):
+    """Whether someone's phones have this policy and no other."""
+    users = User.objects.filter(org=policy.org).exclude(profile=Profile.READER)
+    return any(layers(u) == [policy] for u in users)
+
+
 @login_required
 def edit(request, scope):
     _admin(request)
@@ -197,10 +204,10 @@ def edit(request, scope):
     policy = Policy.objects.filter(**lookup).first()
     if request.method == "POST":
         if "delete" in request.POST:
-            if policy and Policy.objects.filter(org=lookup["org"]).exclude(pk=policy.pk).exists():
+            if policy and not _only_layer(policy):
                 policy.delete()
             elif policy:
-                # the last one becomes empty: a phone keeps its policy until
+                # somebody has no other: it becomes empty. A phone keeps its policy until
                 # another replaces it (the app's POLICY.md), so it must get one
                 policy.data = {}
                 policy.revision += 1
