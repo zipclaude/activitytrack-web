@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
+# what the image needs, nothing else (deploy/container/Containerfile)
+*
+!LICENSE
+!server
+!packaging/activitytrack-web-manage
+!deploy/container/entrypoint
+!deploy/container/healthcheck
+server/local_settings.ini
+**/__pycache__
+**/*.sqlite3

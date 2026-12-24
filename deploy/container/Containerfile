@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
+# ActivityTrack Web in a container, for Docker and Podman (docs/CONTAINER.md). From the root of the repository:
+#   docker build -t localhost/activitytrack-web -f deploy/container/Containerfile .     (or podman build)
+# Debian stable packages only, as every other install (docs/ARCHITECTURE.md R1).
+FROM docker.io/library/debian:trixie-slim
+
+RUN apt-get update \
+	&& DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+		ca-certificates tzdata gunicorn python3 python3-argon2 python3-cryptography python3-django \
+		python3-psycopg python3-segno python3-whitenoise \
+	&& rm -rf /var/lib/apt/lists/* \
+	&& useradd --system --uid 10001 --user-group --no-create-home --home-dir /var/lib/activitytrack-web \
+		--shell /usr/sbin/nologin activitytrack-web
+
+COPY server /usr/share/activitytrack-web/server
+COPY LICENSE /usr/share/activitytrack-web/
+COPY packaging/activitytrack-web-manage /usr/bin/
+COPY deploy/container/entrypoint deploy/container/healthcheck /usr/local/bin/
+
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+	ATWEB_CONFIG=/etc/activitytrack-web/settings.ini \
+	ATWEB_SERVER_DATA_DIR=/var/lib/activitytrack-web \
+	ATWEB_SERVER_STATIC_ROOT=/usr/share/activitytrack-web/static \
+	ATWEB_SERVER_SERVE_STATIC=true
+
+# the key of this command only: the server makes its own in the data folder at the first start
+RUN cd /usr/share/activitytrack-web/server \
+	&& ATWEB_SERVER_SECRET_KEY=build ATWEB_SERVER_DATA_DIR=/tmp python3 manage.py collectstatic --noinput \
+	&& python3 -m compileall -q . \
+	&& install -d -m 0750 -o activitytrack-web -g activitytrack-web /var/lib/activitytrack-web
+
+WORKDIR /usr/share/activitytrack-web/server
+VOLUME /var/lib/activitytrack-web
+EXPOSE 8000
+# started as root to own the data folder it is given, then runs as activitytrack-web (entrypoint)
+ENTRYPOINT ["entrypoint"]
+CMD ["serve"]

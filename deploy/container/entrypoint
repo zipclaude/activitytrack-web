@@ -1,0 +1,63 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
+# Entry point of the container: "serve" (the default), "manage <command>" (manage.py), or any other command.
+set -eu
+DATA="$ATWEB_SERVER_DATA_DIR"
+USER=activitytrack-web
+
+if [ "$(id -u)" = 0 ]; then
+	# a folder of the host is made by the engine as root: it becomes the service user's
+	mkdir -p "$DATA"
+	if [ "$(stat -c %u "$DATA")" != "$(id -u $USER)" ]; then
+		chown -R $USER:$USER "$DATA"
+		chmod 0750 "$DATA"
+	fi
+	exec setpriv --reuid=$USER --regid=$USER --init-groups "$0" "$@"
+fi
+
+# the database, the attachments and the secret key stay private
+umask 027
+export HOME="$DATA"
+
+case "${1:-serve}" in
+serve)
+	if [ ! -w "$DATA" ]; then
+		echo "activitytrack-web: $DATA is not writable by the user $(id -u)" >&2
+		exit 1
+	fi
+	# the database container may still be starting
+	python3 - <<'PY'
+import os
+import sys
+import time
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "atweb.settings")
+sys.path.insert(0, ".")
+import django  # noqa: E402
+from django.db import OperationalError, connection  # noqa: E402
+
+django.setup()
+deadline = time.monotonic() + 90
+while True:
+    try:
+        connection.ensure_connection()
+        break
+    except OperationalError as e:
+        if time.monotonic() > deadline:
+            sys.exit(f"activitytrack-web: no database: {e}")
+        print("activitytrack-web: waiting for the database", file=sys.stderr)
+        time.sleep(3)
+PY
+	python3 manage.py migrate --noinput
+	exec gunicorn --bind "${ATWEB_LISTEN:-0.0.0.0:8000}" --workers "${ATWEB_WORKERS:-3}" --threads "${ATWEB_THREADS:-4}" \
+		--timeout 60 --worker-tmp-dir /dev/shm atweb.wsgi
+	;;
+manage)
+	shift
+	exec python3 manage.py "$@"
+	;;
+*)
+	exec "$@"
+	;;
+esac

@@ -15,6 +15,11 @@ time_zone = Europe/Rome
 ; trust (self-signed); see docs/INSTALL.md
 ;tls_pin =
 ;debug = false
+; addresses or networks of a reverse proxy on another machine or container (the ones on this machine
+; are trusted already): its X-Forwarded-For is believed, for the limit on wrong passwords
+;trusted_proxies = 10.89.0.0/24
+; the application sends the static files itself (needs python3-whitenoise); the container does so
+;serve_static = false
 
 [database]
 ; sqlite (default) or postgresql

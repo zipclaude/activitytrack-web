@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
+import ipaddress
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -11,7 +12,6 @@ INI = config.load()
 DATA_DIR = Path(INI.get("server", "data_dir", fallback=str(BASE_DIR.parent / "var")))
 DEBUG = INI.getboolean("server", "debug", fallback=False)
 SECRET_KEY = config.secret_key(INI, DATA_DIR)
-ALLOWED_HOSTS = [h.strip() for h in INI.get("server", "allowed_hosts", fallback="localhost,127.0.0.1").split(",") if h.strip()]
 # public address written in the pairing QR code
 BASE_URL = INI.get("server", "base_url", fallback="http://localhost:8000").rstrip("/")
 # sha256 of the server's public key, for a certificate the phones do not trust (docs/SYNC.md §9)
@@ -21,6 +21,12 @@ TLS_PIN = INI.get("server", "tls_pin", fallback="").strip()
 _base = urlsplit(BASE_URL)
 URL_PREFIX = _base.path.rstrip("/")
 FORCE_SCRIPT_NAME = URL_PREFIX or None
+# not given: the name in base_url, and this machine
+ALLOWED_HOSTS = [
+    h.strip() for h in INI.get("server", "allowed_hosts", fallback=f"{_base.hostname or ''},localhost,127.0.0.1").split(",") if h.strip()
+]
+# proxies that are not on this machine (a container network): from these addresses too X-Forwarded-For is believed
+TRUSTED_PROXIES = [ipaddress.ip_network(n.strip()) for n in INI.get("server", "trusted_proxies", fallback="").split(",") if n.strip()]
 # forms posted from any of the server's names over https
 CSRF_TRUSTED_ORIGINS = sorted({f"{_base.scheme}://{_base.netloc}"} | {f"https://{h}" for h in ALLOWED_HOSTS if not h.startswith(".")})
 
@@ -104,6 +110,10 @@ MIDDLEWARE = [
     "web.formats.middleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+# the static files sent by the application itself (WhiteNoise): for a container, where no web server reads them
+if INI.getboolean("server", "serve_static", fallback=False):
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 ROOT_URLCONF = "atweb.urls"
 WSGI_APPLICATION = "atweb.wsgi.application"

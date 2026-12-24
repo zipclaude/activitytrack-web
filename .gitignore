@@ -15,3 +15,6 @@ __pycache__/
 /server/local_settings.ini
 /staticfiles/
 *.sqlite3
+/deploy/container/.env
+/deploy/container/data/
+/deploy/container/postgres/

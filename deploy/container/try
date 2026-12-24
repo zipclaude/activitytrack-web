@@ -1,0 +1,46 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
+# Tries the compose files with an image already built (docs/CONTAINER.md), in a folder of its own:
+#   deploy/container/try "docker compose" compose.yaml localhost/activitytrack-web test
+#   deploy/container/try podman-compose compose.postgres.yaml localhost/activitytrack-web test
+set -eu
+COMPOSE=$1 FILE=$2 IMAGE=$3 VERSION=$4
+ENGINE=${COMPOSE%%[ -]*}
+HERE=$(cd "$(dirname "$0")" && pwd)
+DIR=$(mktemp -d)
+PORT=${PORT:-18000}
+cp "$HERE/$FILE" "$DIR/"
+sed -e "s|^ATWEB_VERSION=.*|ATWEB_VERSION=$VERSION|" -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=only4thistest|" \
+	-e "s|^HTTP_PORT=.*|HTTP_PORT=$PORT|" -e "s|^POSTGRES_VERSION=.*|POSTGRES_VERSION=${POSTGRES_VERSION:-17}|" "$HERE/env.example" > "$DIR/.env"
+echo "ATWEB_IMAGE=$IMAGE" >> "$DIR/.env"
+cd "$DIR"
+mkdir data postgres
+compose() { $COMPOSE -f "$FILE" "$@"; }
+trap 'r=$?; [ $r = 0 ] || compose logs; compose down >/dev/null 2>&1; exit $r' EXIT
+get() { curl -s -o /dev/null -w '%{http_code}' -H 'Host: at.example.com' -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$PORT$1"; }
+# not "compose exec -T": the engine's own exec is the same for both
+inside() { $ENGINE exec "$($ENGINE ps -q --filter name=web --filter "ancestor=$IMAGE:$VERSION" | head -1)" "$@"; }
+up() {
+	compose up -d
+	for _ in $(seq 60); do [ "$(get /login/)" = 200 ] && return; sleep 2; done
+	echo "no answer: $(get /login/)" >&2; return 1
+}
+
+up
+test "$(get /static/web/app.css)" = 200
+inside activitytrack-web-manage check
+inside activitytrack-web-manage setup --org Test --admin admin --password 'try-it-once'
+test "$(inside stat -c %U /var/lib/activitytrack-web/secret_key)" = activitytrack-web
+test "$(inside stat -c %U /proc/1)" = activitytrack-web
+inside healthcheck
+if [ "$FILE" = compose.postgres.yaml ]; then
+	! inside test -e /var/lib/activitytrack-web/activitytrack.sqlite3
+else
+	inside test -s /var/lib/activitytrack-web/activitytrack.sqlite3
+fi
+# the data outlive the containers
+compose down
+up
+inside activitytrack-web-manage shell -c "from accounts.models import User; assert User.objects.get().username == 'admin'"
+echo "OK: $COMPOSE $FILE $IMAGE:$VERSION"

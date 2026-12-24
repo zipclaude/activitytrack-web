@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
+# The container image (docs/CONTAINER.md): built and tried with Docker and with rootless Podman, on SQLite and PostgreSQL.
+# On a version tag, which the mirror pushes, it goes to ghcr.io for amd64 and arm64; the GitLab job "container" copies it
+# to the project's registry there (the CI there has no privileges to build one).
+name: Container
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["ghtest/**"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [docker, podman]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: podman-compose
+        if: matrix.engine == 'podman'
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends podman podman-compose
+          podman --version && podman-compose --version
+      - name: Build
+        run: ${{ matrix.engine }} build -t localhost/activitytrack-web:test -f deploy/container/Containerfile .
+      - name: Try
+        env:
+          COMPOSE: ${{ matrix.engine == 'docker' && 'docker compose' || 'podman-compose' }}
+        run: |
+          deploy/container/try "$COMPOSE" compose.yaml localhost/activitytrack-web test
+          deploy/container/try "$COMPOSE" compose.postgres.yaml localhost/activitytrack-web test
+          POSTGRES_VERSION=18 deploy/container/try "$COMPOSE" compose.postgres.yaml localhost/activitytrack-web test
+          ${{ matrix.engine }} images
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [try]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          test "$V" = "$(sed -n 's/^__version__ = "\(.*\)"/\1/p' server/atweb/__init__.py)"
+          IMAGE="ghcr.io/$GITHUB_REPOSITORY"
+          # "latest" is the last stable release, never a pre-release
+          case "$V" in *-*) latest= ;; *) latest="-t $IMAGE:latest" ;; esac
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker run --privileged --rm docker.io/tonistiigi/binfmt --install arm64
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64 -f deploy/container/Containerfile -t "$IMAGE:$V" $latest \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$V" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.licenses=GPL-3.0-or-later" --push .

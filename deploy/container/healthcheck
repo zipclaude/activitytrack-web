@@ -1,0 +1,24 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
+"""Health of the container: the login page answers (compose files)."""
+
+import os
+import sys
+import urllib.error
+import urllib.request
+from urllib.parse import urlsplit
+
+base = urlsplit(os.environ.get("ATWEB_SERVER_BASE_URL") or "http://localhost")
+port = os.environ.get("ATWEB_LISTEN", "0.0.0.0:8000").rpartition(":")[2]
+request = urllib.request.Request(
+    f"http://127.0.0.1:{port}/login/", headers={"Host": base.hostname or "localhost", "X-Forwarded-Proto": base.scheme}
+)
+try:
+    with urllib.request.urlopen(request, timeout=8) as answer:
+        sys.exit(answer.status != 200)
+except urllib.error.HTTPError as e:
+    # 400: the name is not among the allowed hosts of a settings.ini of one's own; the server is up
+    sys.exit(e.code >= 500)
+except OSError as e:
+    sys.exit(str(e))

@@ -2,9 +2,11 @@
 # SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
 """The web login with a brake on password guessing."""
 
+import ipaddress
 import time
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -15,10 +17,19 @@ from accounts.models import LoginFailure
 PER_NAME, PER_ADDRESS, WINDOW = 10, 50, timedelta(minutes=15)
 
 
+def _trusted(remote):
+    try:
+        address = ipaddress.ip_address(remote)
+    except ValueError:
+        return False
+    address = getattr(address, "ipv4_mapped", None) or address
+    return any(address in network for network in settings.TRUSTED_PROXIES)
+
+
 def client_address(request):
-    """The browser's address: behind the proxy (Unix socket, loopback) the last X-Forwarded-For entry, which our proxy appends."""
+    """The browser's address: behind the proxy (Unix socket, loopback, [server] trusted_proxies) the last X-Forwarded-For entry, which our proxy appends."""
     remote = request.META.get("REMOTE_ADDR") or ""
-    if remote in ("", "127.0.0.1", "::1"):
+    if remote in ("", "127.0.0.1", "::1") or _trusted(remote):
         forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
         if forwarded:
             return forwarded.split(",")[-1].strip()[:64]

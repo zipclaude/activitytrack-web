@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
+# ActivityTrack Web with SQLite, for docker compose and podman-compose (docs/CONTAINER.md).
+# Copy env.example to .env beside this file, edit it, then: docker compose up -d
+name: activitytrack-web
+
+services:
+  web:
+    image: ${ATWEB_IMAGE:-registry.gitlab.com/activitytrack/activitytrack-web}:${ATWEB_VERSION:?set it in .env}
+    restart: unless-stopped
+    # every ATWEB_* of .env
+    env_file: [.env]
+    ports:
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8000}:8000"
+    volumes:
+      # Z: the folder's SELinux label (Fedora, RHEL); ignored elsewhere
+      - ${DATA_DIR:-./data}:/var/lib/activitytrack-web:Z
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s

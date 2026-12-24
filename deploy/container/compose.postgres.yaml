@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
+# ActivityTrack Web with its own PostgreSQL, for docker compose and podman-compose (docs/CONTAINER.md).
+# Copy env.example to .env beside this file, edit it (POSTGRES_PASSWORD too), then:
+#   docker compose -f compose.postgres.yaml up -d
+name: activitytrack-web
+
+services:
+  db:
+    image: docker.io/library/postgres:${POSTGRES_VERSION:-17}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-activitytrack}
+      POSTGRES_USER: ${POSTGRES_USER:-activitytrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      # the same place whatever the version: the image's own changed with 18
+      PGDATA: /var/lib/postgresql/pgdata
+    volumes:
+      - ${POSTGRES_DATA_DIR:-./postgres}:/var/lib/postgresql:Z
+    # no ports: only the server reaches it
+
+  web:
+    image: ${ATWEB_IMAGE:-registry.gitlab.com/activitytrack/activitytrack-web}:${ATWEB_VERSION:?set it in .env}
+    restart: unless-stopped
+    # it waits for the database by itself
+    depends_on: [db]
+    # every ATWEB_* of .env
+    env_file: [.env]
+    environment:
+      ATWEB_DATABASE_ENGINE: postgresql
+      ATWEB_DATABASE_HOST: db
+      ATWEB_DATABASE_NAME: ${POSTGRES_DB:-activitytrack}
+      ATWEB_DATABASE_USER: ${POSTGRES_USER:-activitytrack}
+      ATWEB_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    ports:
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8000}:8000"
+    volumes:
+      # attachments, offline maps, secret key; Z: the folder's SELinux label (Fedora, RHEL), ignored elsewhere
+      - ${DATA_DIR:-./data}:/var/lib/activitytrack-web:Z
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
