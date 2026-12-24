@@ -102,6 +102,10 @@ class ContainerFilesTests(SimpleTestCase):
 
     def test_the_example_names_this_version(self):
         self.assertIn(f"\nATWEB_VERSION={__version__}\n", (self.folder / "env.example").read_text())
+
+    def test_the_readme_names_this_version(self):
+        if not (ROOT / "README.md").is_file():
+            self.skipTest("not in the package")
         self.assertIn(f"\nV={__version__}\n", (ROOT / "README.md").read_text())
 
     def test_every_variable_of_the_compose_files_is_in_the_example(self):
