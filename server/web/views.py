@@ -10,6 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -82,4 +83,5 @@ def device_revoke(request, pk):
     messages.success(request, _("Associazione di «%(name)s» revocata.") % {"name": device.name})
     back = request.POST.get("next", "")
     # from a user's sheet: back there
-    return redirect(back if back.startswith("/") and not back.startswith("//") else "phones")
+    inside = url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure())
+    return redirect(back if inside else "phones")

@@ -13,7 +13,7 @@ from django.db import connection
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import Device, User
 from policies.effective import effective
 from policies.models import Policy
 from records.models import Client, Company, Entry, Material, Role, Segment
@@ -263,3 +263,14 @@ class SqliteLockTests(SimpleTestCase):
         conn.execute("UPDATE t SET v = v + 1")
         conn.commit()
         conn.close()
+
+
+class BackAddressTest(HuntCase):
+    def test_revoking_a_device_never_leaves_the_site(self):
+        """Browsers read a backslash as a slash: "/\\host" is another site (found by CodeQL)."""
+        self.client.force_login(self.alice)
+        for back, to in (("/\\example.org", "/dispositivi/"), ("//example.org", "/dispositivi/"), ("https://example.org/", "/dispositivi/"),
+                         ("/utenti/", "/utenti/")):
+            device, _token = Device.create_for(self.alice, name="p")
+            r = self.client.post(f"/dispositivi/{device.pk}/revoca/", {"next": back})
+            self.assertEqual(to, r.url)
