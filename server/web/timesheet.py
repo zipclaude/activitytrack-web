@@ -45,6 +45,7 @@ class Row:
     activity: str
     notes: str
     person: str = ""
+    tags: str = ""  # the column Flag
 
     @property
     def time(self):
@@ -67,7 +68,8 @@ def row(record, quantum, person=""):
         gap = (max(inside, 0) + quantum * 30) // (quantum * 60) * quantum
     return Row(
         x.day, start, start + x.r_work + gap, gap, x.r_travel, record["expenses"] or 0, record["km"] or None,
-        e.company.name if e.company else "", e.client.name if e.client else "", e.activity or "", e.notes or "", person)
+        e.company.name if e.company else "", e.client.name if e.client else "", e.activity or "", e.notes or "", person,
+        " ".join(e.tags or []))
 
 
 def sheets(rows):
@@ -127,7 +129,7 @@ def csv_rows(rows, safe):
         yield [
             WEEKDAYS[r.day.weekday()], f"{r.day:%d/%m/%Y}", hm(r.start % 1440), hm(r.end % 1440), hm(r.pause) if r.pause else "",
             hm(r.travel) if r.travel else "", hm(r.time) if r.time else "", comma(r.expenses / 100) if r.expenses else "",
-            comma(r.km) if r.km else "", "", safe(r.company), safe(r.client), safe(r.activity), safe(r.notes),
+            comma(r.km) if r.km else "", safe(r.tags), safe(r.company), safe(r.client), safe(r.activity), safe(r.notes),
             comma(_decimal(r.time)) if r.time else "",
         ] + ([safe(r.person)] if people else [])
 
@@ -227,7 +229,7 @@ def _ods_row(n, r):
         time(r.time, "sum", total) if r.time else _ods_cell("sum", "string", formula=total),
         _ods_cell("money", "float", _number(r.expenses / 100), f"{r.expenses / 100:.2f}") if r.expenses else _ods_cell("money"),
         _ods_cell("plain", "float", _number(r.km), _number(r.km)) if r.km else _ods_cell("plain"),
-        _ods_cell("plain"), words(r.company), words(r.client), words(r.activity, "wrap"), words(r.notes, "wrap"),
+        words(r.tags), words(r.company), words(r.client), words(r.activity, "wrap"), words(r.notes, "wrap"),
         _ods_cell("dec", "float", hours, hours.replace(".", ","), dec) if r.time else _ods_cell("dec", "string", formula=dec),
     ]
 
@@ -305,7 +307,7 @@ def _xlsx_row(n, r):
         ("day", serial, day), ("date", serial, ""), ("time", r.start / 1440, ""), ("time", r.end / 1440, ""),
         ("time", r.pause / 1440 if r.pause else None, ""), ("time", r.travel / 1440 if r.travel else None, ""),
         ("sum", r.time / 1440 if r.time else "", total), ("money", r.expenses / 100 if r.expenses else None, ""), ("plain", r.km or None, ""),
-        ("plain", None, ""), ("plain", _clean(r.company) or None, ""), ("plain", _clean(r.client) or None, ""),
+        ("plain", _clean(r.tags) or None, ""), ("plain", _clean(r.company) or None, ""), ("plain", _clean(r.client) or None, ""),
         ("wrap", _clean(r.activity) or None, ""), ("wrap", _clean(r.notes) or None, ""),
         ("dec", _decimal(r.time) if r.time else "", dec),
     ]

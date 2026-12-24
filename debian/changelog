@@ -1,3 +1,12 @@
+activitytrack-web (1.0.0~rc-3-1) unstable; urgency=medium
+
+  * RELEASE CANDIDATE 3 of 1.0 (tag v1.0.0-rc-3): the container image, the
+    settings from the environment, the timesheet of the reports as ODS, XLSX
+    and CSV (the changes are in CHANGELOG.md, the upstream changelog). Sync
+    wire schema 4 as in rc-2.
+
+ -- ActivityTrack contributors <noreply@activitytrack.invalid>  Thu, 24 Dec 2026 20:46:04 +0000
+
 activitytrack-web (1.0.0~rc-2-1) unstable; urgency=medium
 
   * RELEASE CANDIDATE 2 of 1.0 (tag v1.0.0-rc-2), released together with the

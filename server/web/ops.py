@@ -129,6 +129,9 @@ def _pull_back(user, at, entry=None, but=None):
             delete(user, "segment", seg.uid)
         elif seg.start_utc < at:
             put(user, "segment", seg.uid, {"endUtcMs": ms(at)})
+        elif seg.start_utc == at:
+            # begun right there: it ends now, as in the app and the library
+            put(user, "segment", seg.uid, {"endUtcMs": ms(now)})
         else:
             continue
         if entry is None:

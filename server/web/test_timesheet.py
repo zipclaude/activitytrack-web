@@ -54,10 +54,10 @@ class TimesheetTests(TestCase):
         return r[2:7] + r[14:15]
 
     def test_the_head_and_a_plain_row(self):
-        self.entry(("WORK", "9:00", "11:15"), notes="Nota")
+        self.entry(("WORK", "9:00", "11:15"), notes="Nota", tags=["F", "urgente"])
         head, r = self.csv()
         self.assertEqual(";".join(head), "Day;Data;Dalle;Alle;Pause;Viaggio;Tempo;Spese;Km;Flag;Azienda;Cliente;Desc;Note;Orario Dec.")
-        self.assertEqual(r, ["mer", "02/09/2026", "09:00", "11:15", "", "", "02:15", "", "", "", "Ditta & Figli", "Cliente <1>", "Lavori",
+        self.assertEqual(r, ["mer", "02/09/2026", "09:00", "11:15", "", "", "02:15", "", "", "F urgente", "Ditta & Figli", "Cliente <1>", "Lavori",
                              "Nota", "2,25"])
 
     def test_the_times_shown_agree_with_the_rounded_ones(self):
@@ -100,7 +100,7 @@ class TimesheetTests(TestCase):
         self.assertEqual([r[6] for r in self.csv()[1:]], [timesheet.hm(x.reported) for x in lines])
 
     def test_xlsx_has_the_formulas_their_values_and_the_total(self):
-        self.entry(("WORK", "9:00", "10:15"), activity="=1+1\x07 & <b>")
+        self.entry(("WORK", "9:00", "10:15"), activity="=1+1\x07 & <b>", tags=["F"])
         self.entry(("WORK", "9:00", "10:00"), day=3)
         r = self.client.get(URL.format("xlsx") + f"&company={self.company.uid}")
         self.assertEqual(r["Content-Disposition"], 'attachment; filename="Rendicontazione_DittaFigli_2026-09.xlsx"')
@@ -112,13 +112,14 @@ class TimesheetTests(TestCase):
         self.assertEqual(float(cells["G2"].find(S + "v").text), 1.25 / 24)
         self.assertEqual(float(cells["D2"].find(S + "v").text), 615 / 1440)
         self.assertEqual(cells["B2"].find(S + "v").text, "46267")
+        self.assertEqual("".join(cells["J2"].itertext()), "F")
         # a text, never a formula
         self.assertEqual((cells["M2"].get("t"), "".join(cells["M2"].itertext())), ("inlineStr", "=1+1 & <b>"))
         self.assertEqual((cells["O100"].find(S + "f").text, cells["O100"].find(S + "v").text), ("SUM(O2:O99)", "2.25"))
         self.assertIn("O99", cells)
 
     def test_ods_has_the_formulas_their_values_and_the_total(self):
-        self.entry(("WORK", "9:00", "10:15"), activity="=1+1  due\nrighe")
+        self.entry(("WORK", "9:00", "10:15"), activity="=1+1  due\nrighe", tags=["F"])
         r = self.client.get(URL.format("ods"))
         self.assertEqual(r["Content-Type"], "application/vnd.oasis.opendocument.spreadsheet")
         z = zipfile.ZipFile(io.BytesIO(r.content))
@@ -129,6 +130,7 @@ class TimesheetTests(TestCase):
         self.assertEqual(len(rows), 100)
         cells = list(rows[1])
         self.assertEqual(cells[1].get(OFFICE + "date-value"), "2026-09-02")
+        self.assertEqual("".join(cells[9].itertext()), "F")
         self.assertEqual((cells[6].get(OFFICE + "time-value"), cells[6].get(T + "formula")),
                          ("PT01H15M00S", 'of:=IF([.$D2]-[.$C2]-[.$E2]+[.$F2]=0;"";[.$D2]-[.$C2]-[.$E2]+[.$F2])'))
         self.assertEqual((cells[14].get(OFFICE + "value"), rows[99][1].get(T + "formula")), ("1.25", "of:=SUM([.O2:.O99])"))

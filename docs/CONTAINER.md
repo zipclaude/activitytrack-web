@@ -2,8 +2,8 @@
 
 The image `registry.gitlab.com/activitytrack/activitytrack-web` (a copy is at `ghcr.io/zipclaude/activitytrack-web`)
 holds the server on Debian stable packages, for amd64 and arm64. A tag is a version (`1.0.0`); `latest` is the last
-stable release, never a pre-release. The images start with the release after 1.0.0-rc-2: before it, or for a
-version of your own, [build it](#building-the-image).
+stable release, never a pre-release. The first image is 1.0.0-rc-3; for an older version, or one of your own,
+[build it](#building-the-image).
 
 Everything is tried by the CI with `docker compose` and with rootless `podman-compose`; `podman compose` runs
 one of the two. Below, write the one you have.

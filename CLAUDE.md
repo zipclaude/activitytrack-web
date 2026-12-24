@@ -85,7 +85,7 @@ The whole workflow is in
 On Debian trixie (or newer):
 
 ```sh
-apt install python3-django python3-segno python3-argon2 python3-cryptography python3-psycopg gettext
+apt install python3-django python3-segno python3-argon2 python3-cryptography python3-psycopg python3-whitenoise libjs-jquery gettext
 cd server
 printf '[server]\ndebug = true\n' > local_settings.ini   # ignored by git
 python3 manage.py migrate
@@ -112,7 +112,7 @@ docs/SYNC.md           protocol v1: records, triggers on the phone, clocks, revi
 docs/ROADMAP.md        phases and estimates
 CHANGELOG.md           changes per release (behaviour, compatibility, features, security)
 docs/INSTALL.md        installation on trixie, nginx or Apache
-docs/CONTAINER.md      Docker and Podman; a release sets ATWEB_VERSION in deploy/container/env.example
+docs/CONTAINER.md      Docker and Podman; a release sets ATWEB_VERSION in deploy/container/env.example and V in README.md
 deploy/                settings.ini.example, systemd service + socket, nginx and Apache sites
 deploy/container/      Containerfile, compose files, env.example, try (docs/CONTAINER.md); tried on GitHub (container.yml)
 server/atweb/          settings (from settings.ini, the environment over it), urls
@@ -135,4 +135,4 @@ GitHub (`zipclaude/activitytrack-web`) is a backup of the GitLab project: the wo
 mirrors `.gitlab-ci.yml`; keep them in step. It starts by hand only ("Run workflow", or a push to a branch `ghtest/*`),
 never on pushes, tags or pull requests. GitLab-only: the job `testvm` and the merge request pipelines.
 GitHub-only: `container.yml`, which builds the container image (GitLab's runner has no privileges for it) on `ghtest/*` and on
-every version tag, and pushes it to ghcr.io on a tag; the GitLab job `container` copies it to the project's registry.
+every version tag, and pushes it to ghcr.io on a tag (or from `ghtest/publish-*`, to try it before the tag); the GitLab job `container` copies it to the project's registry.

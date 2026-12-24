@@ -141,6 +141,13 @@ class FutureTripTests(HuntCase):
         t.refresh_from_db()
         self.assertLess(abs(t.end_utc - self.now), timedelta(minutes=1))
 
+    def test_a_start_on_the_start_of_the_trip_ends_it_now(self):
+        t = self.trip(timedelta(minutes=-30), timedelta(minutes=30))
+        ops.start(self.alice, activity="b", at=t.start_utc)
+        t.refresh_from_db()
+        self.assertFalse(t.deleted)
+        self.assertLess(abs(t.end_utc - self.now), timedelta(minutes=1))
+
     def test_past_work_and_trips_already_over_stay(self):
         t = self.trip(timedelta(minutes=-30), timedelta(minutes=-10))
         ops.start(self.alice, activity="b", at=self.now - timedelta(minutes=20))

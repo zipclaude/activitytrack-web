@@ -25,6 +25,8 @@ do, and the review of 2026-10-30 (ROADMAP phase 9).
 - HSTS in the web server once HTTPS works for good:
   `add_header Strict-Transport-Security "max-age=31536000" always;` (nginx) or
   `Header always set Strict-Transport-Security "max-age=31536000"` (Apache).
+- A proxy on another machine or a container network goes in `[server] trusted_proxies`, as narrow as
+  possible: whoever is in it can choose the address the login brake sees.
 - Keep the proxy's `X-Forwarded-For` (both example sites do): the login brake
   counts the browser's address.
 - `/etc/activitytrack-web` readable by root and the service group only

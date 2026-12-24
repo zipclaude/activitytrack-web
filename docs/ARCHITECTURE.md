@@ -192,5 +192,6 @@ A Debian package `activitytrack-web` (built in CI on `debian:trixie`):
   nightly backup (`pg_dump` or SQLite `.backup` + attachments, 14 kept; after a
   restore let every device sync before working on the web, `docs/SYNC.md` §5);
 - an nginx site and an Apache site to adapt (`deploy/nginx-site.conf`,
-  `deploy/apache-site.conf`): both proxy to gunicorn's Unix socket;
+  `deploy/apache-site.conf`), or any reverse proxy before the container image
+  (`deploy/container`, `docs/CONTAINER.md`); the two sites proxy to gunicorn's Unix socket;
 - `activitytrack-web-manage setup` creates the organisation and the first admin.
