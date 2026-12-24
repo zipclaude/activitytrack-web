@@ -78,12 +78,6 @@ def lanes(blocks):
     return out
 
 
-def _minute(t, day, tz):
-    """Minutes of [t] from the start of [day], local."""
-    start = datetime.combine(day, datetime.min.time(), tzinfo=tz)
-    return int((t - start).total_seconds() // 60)
-
-
 def _clock(m):
     return formats.clock(m)
 
@@ -172,13 +166,13 @@ def agenda(request):
         blocks, band = [], []
         for x in d.lines if d else []:
             e = x.entry
-            top = max(0, _minute(x.start, day, tz))
-            end = min(DAY_MIN, max(_minute(x.end, day, tz), top + 1))
+            top = max(0, data.wall_minute(x.start, day, tz))
+            end = min(DAY_MIN, max(data.wall_minute(x.end, day, tz), top + 1))
             blocks.append({
                 "kind": "entry", "top": top, "height": max(end - top, 15), "url": reverse("entry", args=[e.uid]),
                 "color": (e.company.color if e.company and e.company.color is not None else NO_COLOR),
                 "title": (e.client.name if e.client else "") or (e.company.name if e.company else ""),
-                "activity": e.activity or "", "span": f"{_clock(top)}–{_clock(_minute(x.end, day, tz))}",
+                "activity": e.activity or "", "span": f"{_clock(top)}–{_clock(data.wall_minute(x.end, day, tz))}",
                 "reported": reporting.hm(x.reported), "running": x.running, "tags": e.tags or [],
             })
         for t in todos:
@@ -187,7 +181,7 @@ def agenda(request):
             if t.uid in planned:
                 for x in planned[t.uid]:
                     if timezone.localtime(x.start_utc, tz).date() == day:
-                        top, bottom = max(0, _minute(x.start_utc, day, tz)), min(DAY_MIN, _minute(x.end_utc, day, tz))
+                        top, bottom = max(0, data.wall_minute(x.start_utc, day, tz)), min(DAY_MIN, data.wall_minute(x.end_utc, day, tz))
                         blocks.append({
                             "kind": "todo", "top": top, "height": max(bottom - top, 30), "url": url, "color": color,
                             "icon": states.UI[t.shown][0], "title": t.activity or "",
@@ -207,7 +201,7 @@ def agenda(request):
                              "due": _clock(t.due_time_min) if t.plan_date is None and t.due_time_min is not None else None})
         for x in absences:
             if timezone.localtime(x.start_utc, tz).date() == day:
-                top, bottom = max(0, _minute(x.start_utc, day, tz)), min(DAY_MIN, _minute(x.end_utc, day, tz))
+                top, bottom = max(0, data.wall_minute(x.start_utc, day, tz)), min(DAY_MIN, data.wall_minute(x.end_utc, day, tz))
                 blocks.append({
                     "kind": "todo", "absence": True, "icon": abs_icon, "top": top,
                     "height": max(bottom - top, 30),
@@ -225,7 +219,7 @@ def agenda(request):
             "reported": reporting.hm(d.reported) if d and d.reported else "",
             "in_month": day.month == anchor.month, "companies": companies[:4],
             "todos": bool(band) or any(b["kind"] == "todo" for b in blocks),
-            "now": _minute(now, day, tz) if day == today else None, "link": link(view="day", date=day.isoformat()),
+            "now": data.wall_minute(now, day, tz) if day == today else None, "link": link(view="day", date=day.isoformat()),
         })
 
     shown = [c for c in columns if view != "month" or c["in_month"]]

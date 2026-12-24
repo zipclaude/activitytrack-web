@@ -4,6 +4,7 @@
 
 import uuid
 from datetime import datetime, time, timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
@@ -24,6 +25,33 @@ def parse_uid(value):
         return uuid.UUID(str(value or "").strip())
     except ValueError:
         return None
+
+
+def parse_cents(text):
+    """An amount typed as "12,50" or "12.50", in cents; ValueError when it is not one."""
+    try:
+        amount = Decimal(text.replace(",", ".").strip())
+        if not amount.is_finite() or abs(amount) > 10 ** 12:
+            raise ValueError(text)
+    except InvalidOperation:
+        raise ValueError(text) from None
+    return round(amount * 100)
+
+
+def wall_minute(t, day, tz=None):
+    """
+    Minutes of [t] from the start of [day] on the wall clock, as the agenda and the time grid are drawn: on the days
+    of the change of the hour the elapsed ones are an hour off.
+    """
+    local = timezone.localtime(t, tz)
+    return (local.date() - day).days * 1440 + local.hour * 60 + local.minute
+
+
+def with_current(choices, *current):
+    """A form's choices and what the record has now, even archived or another person's: saving must not clear it."""
+    choices = list(choices)
+    have = {c.pk for c in choices}
+    return choices + [c for c in current if c is not None and c.pk not in have]
 
 
 def own_or_central(user):

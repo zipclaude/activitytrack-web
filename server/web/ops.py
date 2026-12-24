@@ -19,7 +19,7 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from records import activity as A
-from records.models import ActivityKind, Entry, EntryStatus, Segment
+from records.models import ActivityKind, Contact, Entry, EntryMaterial, EntryStatus, Segment
 from sync import engine
 
 WORK, TRAVEL, PAUSE = "WORK", "TRAVEL", "PAUSE"
@@ -65,11 +65,18 @@ def put(user, type_, uid, fields, central=False):
     return result["record"]
 
 
+class InUse(OpError):
+    """Master data other records name: archived, not deleted (docs/SYNC.md §6)."""
+
+
 def delete(user, type_, uid):
     try:
-        engine.apply(user, {"type": type_, "uid": str(uid), "op": "delete", "time": engine.now_ms()})
+        result = engine.apply(user, {"type": type_, "uid": str(uid), "op": "delete", "time": engine.now_ms()})
     except engine.ChangeError as e:
         raise OpError(f"{e.code}: {e.detail}") from None
+    if result.get("detail") == engine.IN_USE:
+        raise InUse(_("«%(n)s» è in uso: non si può eliminare. Archiviandola sparisce dalle scelte e resta dov'è usata.")
+                    % {"n": result["record"]["fields"].get("name", "")})
 
 
 def new_uid():
@@ -86,8 +93,14 @@ def _open_segment(entry):
     return Segment.objects.filter(entry=entry, deleted=False, end_utc__isnull=True).order_by("-start_utc").first()
 
 
+def _unchanged_refs(entry, fields):
+    """[fields] without the company, client and role the activity has already: one its owner cannot pick may stay."""
+    now = {"companyUid": entry.company_id, "clientUid": entry.client_id, "roleUid": entry.role_id}
+    return {k: v for k, v in fields.items() if k not in now or v != (str(now[k]) if now[k] else None)}
+
+
 def _touch(user, entry, fields):
-    fields = dict(fields)
+    fields = _unchanged_refs(entry, fields)
     fields["updatedUtcMs"] = engine.now_ms()
     return put(user, "entry", entry.uid, fields)
 
@@ -100,6 +113,26 @@ def _close_open(user, entry, at):
 
 def _open(user, entry, kind, at):
     put(user, "segment", new_uid(), {"entryUid": str(entry.uid), "kind": kind, "startUtcMs": ms(at), "zoneId": entry.zone_id, "source": "MANUAL"})
+
+
+def _pull_back(user, at, entry=None, but=None):
+    """
+    An activity starts, resumes or reopens at [at]: a segment that ends later still ahead of now (a declared return
+    trip) makes room, of the activity [entry] itself or of the user's others [but] it (the app's
+    FutureClose.pulledBack, ACTIVITY-MODEL §4.1). One not begun goes; one begun is shortened, never removed.
+    """
+    now = datetime.now().astimezone()
+    mine = Segment.objects.filter(entry__owner=user, entry__deleted=False, entry__deleted_utc__isnull=True, entry__kind=ActivityKind.ACTIVITY)
+    mine = mine.filter(entry=entry) if entry is not None else mine.exclude(entry=but)
+    for seg in mine.filter(deleted=False, planned=False, end_utc__gt=max(now, at)).select_related("entry"):
+        if seg.start_utc >= at and seg.start_utc > now:
+            delete(user, "segment", seg.uid)
+        elif seg.start_utc < at:
+            put(user, "segment", seg.uid, {"endUtcMs": ms(at)})
+        else:
+            continue
+        if entry is None:
+            _touch(user, seg.entry, {})
 
 
 def complete_enough(entry):
@@ -166,6 +199,7 @@ def start(user, *, company=None, client=None, role=None, activity="", todo=None,
     else:
         entry = _new_activity(user, RUNNING, company, client, role, activity, mode=mode)
     _open(user, entry, mode, at)
+    _pull_back(user, at, but=entry)
     entry.refresh_from_db()
     return entry
 
@@ -204,7 +238,9 @@ def switch(user, entry, mode, at=None):
     if mode in (WORK, TRAVEL):
         _alone(user, entry, at)
     _close_open(user, entry, at)
+    _pull_back(user, at, entry)
     _open(user, entry, mode, at)
+    _pull_back(user, at, but=entry)
     _touch(user, entry, {"mode": mode})
 
 
@@ -232,7 +268,9 @@ def reopen(user, entry, mode=WORK, at=None):
     if entry.status != CLOSED or entry.kind != ActivityKind.ACTIVITY:
         raise OpError(_("l'attività non è chiusa"))
     _alone(user, entry, at)
+    _pull_back(user, at, entry)
     _open(user, entry, mode, at)
+    _pull_back(user, at, but=entry)
     # leaving CLOSED clears a declared completion (ACTIVITY-MODEL §2.4)
     _touch(user, entry, {"status": RUNNING, "mode": mode, "closedUtcMs": None, "completedUtcMs": None})
 
@@ -342,6 +380,8 @@ def save_todo(user, uid, fields, owner=None):
     if uid is None:
         uid = new_uid()
         fields = {"kind": ActivityKind.ACTIVITY, "status": TODO, "mode": None, "zoneId": zone(), "createdUtcMs": now, **fields}
+    else:
+        fields = _unchanged_refs(Entry.objects.get(uid=uid), fields)
     put(user, "entry", uid, fields)
     return uid
 
@@ -474,16 +514,49 @@ def save_absence(user, uid, *, first, last, start_min=None, duration_min=None, a
     return uid
 
 
-def _moved(rec, to, rev):
-    """[rec] and its children change owner: the old owner's phones drop them ("gone")."""
+def _shared(entry, to):
+    """
+    What [entry] names as its new owner [to] will: a personal record of the old one would be missing on their
+    devices, which would then skip the activity. A contact is copied for them (or theirs of the same name taken),
+    a material's row keeps its description; a personal company, client or role is refused, so nothing is lost.
+    """
+    def seen(rec):
+        return rec is None or rec.owner_id in (None, to.pk)
+
+    for rec in (entry.company, entry.client, entry.role):
+        if not seen(rec):
+            raise OpError(_("«%(n)s» è personale di chi ha la voce: va resa centrale, o tolta dalla voce, prima di assegnarla") % {"n": rec.name})
+    contact = entry.contact
+    if not seen(contact):
+        if not seen(contact.client):
+            raise OpError(_("«%(n)s» è personale di chi ha la voce: va resa centrale, o tolta dalla voce, prima di assegnarla") % {"n": contact.client.name})
+        theirs = Contact.objects.filter(org=entry.org, deleted=False, client=contact.client, name=contact.name).filter(Q(owner=to) | Q(owner__isnull=True))
+        copy = theirs.first()
+        if copy is None:
+            fields = {"clientUid": str(contact.client_id), "name": contact.name, "email": contact.email, "externalKey": contact.external_key,
+                      "phones": contact.phones}
+            copy = Contact.objects.get(uid=put(to, "contact", new_uid(), fields)["uid"])
+        # its revision comes with the new owner (_moved)
+        entry.contact, entry.clock["contact"] = copy, engine.now_ms()
+        entry.save(update_fields=["contact", "clock"])
+    for row in EntryMaterial.objects.filter(entry=entry, deleted=False).select_related("material"):
+        if not seen(row.material):
+            put(entry.owner, "entryMaterial", row.uid, {"materialUid": None})
+
+
+def _moved(rec, to):
+    """
+    [rec] and its children change owner: the old owner's phones drop them ("gone"). A revision each, parents first,
+    as every record written.
+    """
     from sync.models import ScopeExit
 
-    old = rec.owner_id
+    old, rev = rec.owner_id, engine.next_rev(rec.org)
     type(rec).objects.filter(pk=rec.pk).update(owner=to, rev=rev)
     ScopeExit.objects.create(org=rec.org, user_id=old, type=rec.SYNC_TYPE, uid=rec.uid, rev=rev)
     for child, parent in engine._children(type(rec)):
         for c in child.objects.filter(org=rec.org, deleted=False, owner_id=old, **{parent: rec}):
-            _moved(c, to, rev)
+            _moved(c, to)
 
 
 def assign(by, todo, to):
@@ -494,13 +567,16 @@ def assign(by, todo, to):
     """
     from records.models import ActivityAssignment
 
-    if todo.status != TODO:
-        raise OpError(_("la voce non è più da fare"))
     try:
         with transaction.atomic():
-            rev = engine.next_rev(todo.org)
+            engine.next_rev(todo.org)
+            # as it is under the lock: a phone may have started it meanwhile
+            todo.refresh_from_db()
+            if todo.status != TODO:
+                raise OpError(_("la voce non è più da fare"))
             if todo.owner_id != to.pk:
-                _moved(todo, to, rev)
+                _shared(todo, to)
+                _moved(todo, to)
                 todo.refresh_from_db()
             if to.pk == by.pk:
                 ActivityAssignment.objects.filter(entry=todo).delete()

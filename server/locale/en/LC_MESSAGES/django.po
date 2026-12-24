@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ActivityTrack Web\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 07:32+0100\n"
+"POT-Creation-Date: 2026-12-24 19:23+0100\n"
 "PO-Revision-Date: 2026-11-05 22:00+0100\n"
 "Last-Translator: ActivityTrack\n"
 "Language-Team: English\n"
@@ -766,6 +766,36 @@ msgstr "Data administration"
 msgid "Assenza"
 msgstr "Absence"
 
+msgid "Aziende"
+msgstr "Companies"
+
+msgid "Ruoli"
+msgstr "Roles"
+
+msgid "Tag"
+msgstr "Tags"
+
+msgid "Clienti"
+msgstr "Clients"
+
+msgid "Scelte rapide"
+msgstr "Quick picks"
+
+msgid "Materiali"
+msgstr "Materials"
+
+#, python-format
+msgid "«%(n)s» è archiviata: le voci archiviate restano personali"
+msgstr "“%(n)s” is archived: archived items stay personal"
+
+#, python-format
+msgid "«%(n)s» è personale: va resa centrale prima, o insieme"
+msgstr "“%(n)s” is personal: make it central first, or together"
+
+#, python-format
+msgid "esiste già una voce centrale con lo stesso nome o codice: «%(n)s»"
+msgstr "a central item with the same name or code already exists: “%(n)s”"
+
 msgid "▲ Prima"
 msgstr "▲ Before"
 
@@ -844,23 +874,8 @@ msgstr "indigo"
 msgid "marrone"
 msgstr "brown"
 
-msgid "Aziende"
-msgstr "Companies"
-
-msgid "Clienti"
-msgstr "Clients"
-
-msgid "Ruoli"
-msgstr "Roles"
-
-msgid "Tag"
-msgstr "Tags"
-
-msgid "Scelte rapide"
-msgstr "Quick picks"
-
-msgid "Materiali"
-msgstr "Materials"
+msgid "Archiviata."
+msgstr "Archived."
 
 msgid "Eliminato."
 msgstr "Deleted."
@@ -870,6 +885,21 @@ msgstr "the name is required"
 
 msgid "Salvato."
 msgstr "Saved."
+
+msgid "colore attuale"
+msgstr "current colour"
+
+#, python-format
+msgid "%(n)d voce è diventata centrale."
+msgid_plural "%(n)d voci sono diventate centrali."
+msgstr[0] "%(n)d item became central."
+msgstr[1] "%(n)d items became central."
+
+#, python-format
+msgid "%(n)d voce è rimasta personale."
+msgid_plural "%(n)d voci sono rimaste personali."
+msgstr[0] "%(n)d item stayed personal."
+msgstr[1] "%(n)d items stayed personal."
 
 #, python-format
 msgid "esiste già un tag «%(n)s»"
@@ -933,6 +963,14 @@ msgstr ""
 msgid "la voce è stata eliminata"
 msgstr "the item has been deleted"
 
+#, python-format
+msgid ""
+"«%(n)s» è in uso: non si può eliminare. Archiviandola sparisce dalle scelte "
+"e resta dov'è usata."
+msgstr ""
+"“%(n)s” is in use: it cannot be deleted. Archived, it leaves the choices and "
+"stays where it is used."
+
 msgid "la voce non è più da fare"
 msgstr "the item is no longer to do"
 
@@ -965,6 +1003,14 @@ msgstr "there is no outbound trip to repeat on the way back"
 
 msgid "i giorni non sono validi"
 msgstr "the days are not valid"
+
+#, python-format
+msgid ""
+"«%(n)s» è personale di chi ha la voce: va resa centrale, o tolta dalla voce, "
+"prima di assegnarla"
+msgstr ""
+"“%(n)s” is personal to the to-do's owner: make it central, or remove it from "
+"the to-do, before assigning it"
 
 msgid "chi la riceve ha già un'attività con la stessa chiave esterna"
 msgstr "the assignee already has an activity with the same external key"
@@ -1348,9 +1394,6 @@ msgstr "Only the master data's tags:"
 msgid "Orari"
 msgstr "Times"
 
-msgid "Tipo"
-msgstr "Kind"
-
 msgid "in corso"
 msgstr "running"
 
@@ -1527,8 +1570,17 @@ msgstr "Archived"
 msgid "Centrale: la vedono tutti, la modificano amministratori e responsabili"
 msgstr "Central: everyone sees it, administrators and managers edit it"
 
+msgid "Rendi centrale"
+msgstr "Make central"
+
+msgid "Archivia"
+msgstr "Archive"
+
 msgid "Eliminare? Si elimina anche sui dispositivi."
 msgstr "Delete? It is deleted on the devices too."
+
+msgid "Rendi centrali le mie"
+msgstr "Make mine central"
 
 msgid "archiviata"
 msgstr "archived"
@@ -1541,6 +1593,38 @@ msgstr "central"
 
 msgid "Nessun elemento."
 msgstr "Nothing here."
+
+msgid "Rendi centrali le mie anagrafiche"
+msgstr "Make my master data central"
+
+msgid ""
+"Una voce centrale la vedono tutti i dispositivi dell'organizzazione e la "
+"modificano solo amministratori e responsabili. Le sedi e i contatti di "
+"un'azienda o di un cliente la seguono. Le voci già centrali con lo stesso "
+"nome o codice non si toccano, e un cliente, una scelta rapida o un materiale "
+"diventa centrale solo se lo è anche l'azienda o il ruolo a cui si riferisce. "
+"L'operazione non si annulla."
+msgstr ""
+"A central item is seen by every device of the organisation and edited only "
+"by administrators and managers. The sites and contacts of a company or "
+"client go with it. Items that are already central with the same name or code "
+"are left alone, and a client, quick pick or material becomes central only if "
+"the company or role it refers to is central too. This cannot be undone."
+
+msgid "Diventano centrali"
+msgstr "Becoming central"
+
+#, python-format
+msgid "Rendi centrale %(n)s voce"
+msgid_plural "Rendi centrali %(n)s voci"
+msgstr[0] "Make %(n)s item central"
+msgstr[1] "Make %(n)s items central"
+
+msgid "Nessuna voce può diventare centrale."
+msgstr "No item can become central."
+
+msgid "Restano personali"
+msgstr "Staying personal"
 
 msgid "Cambia password"
 msgstr "Change password"
@@ -1704,6 +1788,9 @@ msgstr ""
 
 msgid "Assenze"
 msgstr "Absences"
+
+msgid "Tipo"
+msgstr "Kind"
 
 msgid "Giorni"
 msgstr "Days"
@@ -2056,6 +2143,24 @@ msgstr "pause"
 msgid "assenza"
 msgstr "absence"
 
+msgid "pianificato"
+msgstr "planned"
+
+msgid "manuale"
+msgstr "manual"
+
+msgid "Foto"
+msgstr "Photo"
+
+msgid "Nota vocale"
+msgstr "Voice note"
+
+msgid "Scontrino"
+msgstr "Receipt"
+
+msgid "File"
+msgstr "File"
+
 msgid "Le due password sono diverse."
 msgstr "The two passwords differ."
 
@@ -2106,17 +2211,8 @@ msgstr "Pairing of “%(name)s” revoked."
 msgid "data e ora non valide"
 msgstr "invalid date and time"
 
-msgid "Foto"
-msgstr "Photo"
-
-msgid "Nota vocale"
-msgstr "Voice note"
-
-msgid "Scontrino"
-msgstr "Receipt"
-
-msgid "File"
-msgstr "File"
+msgid "la policy permette di iniziare solo da una voce Da fare"
+msgstr "the policy only lets activities start from a to-do"
 
 msgid "la policy non consente di scegliere gli orari"
 msgstr "the policy does not allow choosing the times"
@@ -2135,9 +2231,6 @@ msgstr "choose the company of the trip"
 
 msgid "scegli il cliente del viaggio"
 msgstr "choose the client of the trip"
-
-msgid "la policy permette di iniziare solo da una voce Da fare"
-msgstr "the policy only lets activities start from a to-do"
 
 msgid "per un'altra persona si può registrare solo un viaggio già fatto"
 msgstr "for somebody else only a trip already made can be recorded"
@@ -2188,76 +2281,3 @@ msgstr "To-do saved."
 #, python-format
 msgid "Voce assegnata a %(name)s."
 msgstr "To-do assigned to %(name)s."
-
-#, python-format
-msgid "«%(n)s» è personale: va resa centrale prima, o insieme"
-msgstr "“%(n)s” is personal: make it central first, or together"
-
-#, python-format
-msgid "esiste già una voce centrale con lo stesso nome o codice: «%(n)s»"
-msgstr "a central item with the same name or code already exists: “%(n)s”"
-
-#, python-format
-msgid "%(n)d voce è diventata centrale."
-msgid_plural "%(n)d voci sono diventate centrali."
-msgstr[0] "%(n)d item became central."
-msgstr[1] "%(n)d items became central."
-
-#, python-format
-msgid "%(n)d voce è rimasta personale."
-msgid_plural "%(n)d voci sono rimaste personali."
-msgstr[0] "%(n)d item stayed personal."
-msgstr[1] "%(n)d items stayed personal."
-
-msgid "Rendi centrali le mie"
-msgstr "Make mine central"
-
-msgid "Rendi centrale"
-msgstr "Make central"
-
-msgid "Rendi centrali le mie anagrafiche"
-msgstr "Make my master data central"
-
-msgid ""
-"Una voce centrale la vedono tutti i dispositivi dell'organizzazione e "
-"la modificano solo amministratori e responsabili. Le sedi e i contatti "
-"di un'azienda o di un cliente la seguono. Le voci già centrali con lo "
-"stesso nome o codice non si toccano, e un cliente, una scelta rapida o "
-"un materiale diventa centrale solo se lo è anche l'azienda o il ruolo "
-"a cui si riferisce. L'operazione non si annulla."
-msgstr ""
-"A central item is seen by every device of the organisation and edited "
-"only by administrators and managers. The sites and contacts of a "
-"company or client go with it. Items that are already central with the "
-"same name or code are left alone, and a client, quick pick or material "
-"becomes central only if the company or role it refers to is central "
-"too. This cannot be undone."
-
-msgid "Diventano centrali"
-msgstr "Becoming central"
-
-msgid "Nessuna voce può diventare centrale."
-msgstr "No item can become central."
-
-msgid "Restano personali"
-msgstr "Staying personal"
-
-#, python-format
-msgid "Rendi centrale %(n)s voce"
-msgid_plural "Rendi centrali %(n)s voci"
-msgstr[0] "Make %(n)s item central"
-msgstr[1] "Make %(n)s items central"
-
-#, python-format
-msgid ""
-"«%(n)s» è archiviata: le voci archiviate"
-" restano personali"
-msgstr ""
-"“%(n)s” is archived: archived items stay"
-" personal"
-
-msgid "pianificato"
-msgstr "planned"
-
-msgid "manuale"
-msgstr "manual"

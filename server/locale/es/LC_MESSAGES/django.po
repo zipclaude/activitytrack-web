@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ActivityTrack Web\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 07:32+0100\n"
+"POT-Creation-Date: 2026-12-24 19:23+0100\n"
 "PO-Revision-Date: 2026-11-15 12:00+0100\n"
 "Last-Translator: ActivityTrack\n"
 "Language-Team: Spanish\n"
@@ -766,6 +766,37 @@ msgstr "Administración de datos"
 msgid "Assenza"
 msgstr "Ausencia"
 
+msgid "Aziende"
+msgstr "Empresas"
+
+msgid "Ruoli"
+msgstr "Roles"
+
+msgid "Tag"
+msgstr "Etiquetas"
+
+msgid "Clienti"
+msgstr "Clientes"
+
+msgid "Scelte rapide"
+msgstr "Selecciones rápidas"
+
+msgid "Materiali"
+msgstr "Materiales"
+
+#, python-format
+msgid "«%(n)s» è archiviata: le voci archiviate restano personali"
+msgstr ""
+"«%(n)s» está archivada: los elementos archivados siguen siendo personales"
+
+#, python-format
+msgid "«%(n)s» è personale: va resa centrale prima, o insieme"
+msgstr "«%(n)s» es personal: hay que hacerlo central antes, o a la vez"
+
+#, python-format
+msgid "esiste già una voce centrale con lo stesso nome o codice: «%(n)s»"
+msgstr "ya existe un elemento central con el mismo nombre o código: «%(n)s»"
+
 msgid "▲ Prima"
 msgstr "▲ Antes"
 
@@ -844,23 +875,8 @@ msgstr "índigo"
 msgid "marrone"
 msgstr "marrón"
 
-msgid "Aziende"
-msgstr "Empresas"
-
-msgid "Clienti"
-msgstr "Clientes"
-
-msgid "Ruoli"
-msgstr "Roles"
-
-msgid "Tag"
-msgstr "Etiquetas"
-
-msgid "Scelte rapide"
-msgstr "Selecciones rápidas"
-
-msgid "Materiali"
-msgstr "Materiales"
+msgid "Archiviata."
+msgstr "Archivada."
 
 msgid "Eliminato."
 msgstr "Eliminado."
@@ -870,6 +886,21 @@ msgstr "el nombre es obligatorio"
 
 msgid "Salvato."
 msgstr "Guardado."
+
+msgid "colore attuale"
+msgstr "color actual"
+
+#, python-format
+msgid "%(n)d voce è diventata centrale."
+msgid_plural "%(n)d voci sono diventate centrali."
+msgstr[0] "%(n)d elemento se ha vuelto central."
+msgstr[1] "%(n)d elementos se han vuelto centrales."
+
+#, python-format
+msgid "%(n)d voce è rimasta personale."
+msgid_plural "%(n)d voci sono rimaste personali."
+msgstr[0] "%(n)d elemento sigue siendo personal."
+msgstr[1] "%(n)d elementos siguen siendo personales."
 
 #, python-format
 msgid "esiste già un tag «%(n)s»"
@@ -934,6 +965,14 @@ msgstr ""
 msgid "la voce è stata eliminata"
 msgstr "el elemento se ha eliminado"
 
+#, python-format
+msgid ""
+"«%(n)s» è in uso: non si può eliminare. Archiviandola sparisce dalle scelte "
+"e resta dov'è usata."
+msgstr ""
+"«%(n)s» está en uso: no se puede eliminar. Si la archivas, desaparece de las "
+"opciones y se queda donde se usa."
+
 msgid "la voce non è più da fare"
 msgstr "el elemento ya no está pendiente"
 
@@ -966,6 +1005,14 @@ msgstr "no hay un viaje de ida que repetir a la vuelta"
 
 msgid "i giorni non sono validi"
 msgstr "los días no son válidos"
+
+#, python-format
+msgid ""
+"«%(n)s» è personale di chi ha la voce: va resa centrale, o tolta dalla voce, "
+"prima di assegnarla"
+msgstr ""
+"«%(n)s» es personal de quien tiene el pendiente: hazlo central, o quítalo "
+"del pendiente, antes de asignarlo"
 
 msgid "chi la riceve ha già un'attività con la stessa chiave esterna"
 msgstr "quien la recibe ya tiene una actividad con la misma clave externa"
@@ -1352,9 +1399,6 @@ msgstr "Solo las etiquetas de los datos maestros:"
 msgid "Orari"
 msgstr "Horarios"
 
-msgid "Tipo"
-msgstr "Tipo"
-
 msgid "in corso"
 msgstr "en curso"
 
@@ -1533,8 +1577,17 @@ msgstr "Archivada"
 msgid "Centrale: la vedono tutti, la modificano amministratori e responsabili"
 msgstr "Central: la ven todos, la modifican administradores y responsables"
 
+msgid "Rendi centrale"
+msgstr "Hacer central"
+
+msgid "Archivia"
+msgstr "Archivar"
+
 msgid "Eliminare? Si elimina anche sui dispositivi."
 msgstr "¿Eliminar? Se elimina también en los dispositivos."
+
+msgid "Rendi centrali le mie"
+msgstr "Hacer centrales los míos"
 
 msgid "archiviata"
 msgstr "archivada"
@@ -1547,6 +1600,39 @@ msgstr "central"
 
 msgid "Nessun elemento."
 msgstr "Ningún elemento."
+
+msgid "Rendi centrali le mie anagrafiche"
+msgstr "Hacer centrales mis datos maestros"
+
+msgid ""
+"Una voce centrale la vedono tutti i dispositivi dell'organizzazione e la "
+"modificano solo amministratori e responsabili. Le sedi e i contatti di "
+"un'azienda o di un cliente la seguono. Le voci già centrali con lo stesso "
+"nome o codice non si toccano, e un cliente, una scelta rapida o un materiale "
+"diventa centrale solo se lo è anche l'azienda o il ruolo a cui si riferisce. "
+"L'operazione non si annulla."
+msgstr ""
+"Un elemento central lo ven todos los dispositivos de la organización y solo "
+"lo modifican administradores y responsables. Las sedes y los contactos de "
+"una empresa o de un cliente lo siguen. Los elementos ya centrales con el "
+"mismo nombre o código no se tocan, y un cliente, una selección rápida o un "
+"material pasa a ser central solo si lo es también la empresa o el rol al que "
+"se refiere. La operación no se puede deshacer."
+
+msgid "Diventano centrali"
+msgstr "Pasan a ser centrales"
+
+#, python-format
+msgid "Rendi centrale %(n)s voce"
+msgid_plural "Rendi centrali %(n)s voci"
+msgstr[0] "Hacer central %(n)s elemento"
+msgstr[1] "Hacer centrales %(n)s elementos"
+
+msgid "Nessuna voce può diventare centrale."
+msgstr "Ningún elemento puede pasar a ser central."
+
+msgid "Restano personali"
+msgstr "Siguen siendo personales"
 
 msgid "Cambia password"
 msgstr "Cambiar contraseña"
@@ -1714,6 +1800,9 @@ msgstr ""
 
 msgid "Assenze"
 msgstr "Ausencias"
+
+msgid "Tipo"
+msgstr "Tipo"
 
 msgid "Giorni"
 msgstr "Días"
@@ -2074,6 +2163,24 @@ msgstr "pausa"
 msgid "assenza"
 msgstr "ausencia"
 
+msgid "pianificato"
+msgstr "planificado"
+
+msgid "manuale"
+msgstr "manual"
+
+msgid "Foto"
+msgstr "Foto"
+
+msgid "Nota vocale"
+msgstr "Nota de voz"
+
+msgid "Scontrino"
+msgstr "Recibo"
+
+msgid "File"
+msgstr "Archivo"
+
 msgid "Le due password sono diverse."
 msgstr "Las dos contraseñas son distintas."
 
@@ -2124,17 +2231,8 @@ msgstr "Vinculación de «%(name)s» revocada."
 msgid "data e ora non valide"
 msgstr "fecha y hora no válidas"
 
-msgid "Foto"
-msgstr "Foto"
-
-msgid "Nota vocale"
-msgstr "Nota de voz"
-
-msgid "Scontrino"
-msgstr "Recibo"
-
-msgid "File"
-msgstr "Archivo"
+msgid "la policy permette di iniziare solo da una voce Da fare"
+msgstr "la política solo permite empezar desde una tarea pendiente"
 
 msgid "la policy non consente di scegliere gli orari"
 msgstr "la política no permite elegir las horas"
@@ -2153,9 +2251,6 @@ msgstr "elige la empresa del viaje"
 
 msgid "scegli il cliente del viaggio"
 msgstr "elige el cliente del viaje"
-
-msgid "la policy permette di iniziare solo da una voce Da fare"
-msgstr "la política solo permite empezar desde una tarea pendiente"
 
 msgid "per un'altra persona si può registrare solo un viaggio già fatto"
 msgstr "para otra persona solo se puede registrar un viaje ya hecho"
@@ -2206,77 +2301,3 @@ msgstr "Elemento guardado."
 #, python-format
 msgid "Voce assegnata a %(name)s."
 msgstr "Elemento asignado a %(name)s."
-
-#, python-format
-msgid "«%(n)s» è personale: va resa centrale prima, o insieme"
-msgstr "«%(n)s» es personal: hay que hacerlo central antes, o a la vez"
-
-#, python-format
-msgid "esiste già una voce centrale con lo stesso nome o codice: «%(n)s»"
-msgstr "ya existe un elemento central con el mismo nombre o código: «%(n)s»"
-
-#, python-format
-msgid "%(n)d voce è diventata centrale."
-msgid_plural "%(n)d voci sono diventate centrali."
-msgstr[0] "%(n)d elemento se ha vuelto central."
-msgstr[1] "%(n)d elementos se han vuelto centrales."
-
-#, python-format
-msgid "%(n)d voce è rimasta personale."
-msgid_plural "%(n)d voci sono rimaste personali."
-msgstr[0] "%(n)d elemento sigue siendo personal."
-msgstr[1] "%(n)d elementos siguen siendo personales."
-
-msgid "Rendi centrali le mie"
-msgstr "Hacer centrales los míos"
-
-msgid "Rendi centrale"
-msgstr "Hacer central"
-
-msgid "Rendi centrali le mie anagrafiche"
-msgstr "Hacer centrales mis datos maestros"
-
-msgid ""
-"Una voce centrale la vedono tutti i dispositivi dell'organizzazione e "
-"la modificano solo amministratori e responsabili. Le sedi e i contatti "
-"di un'azienda o di un cliente la seguono. Le voci già centrali con lo "
-"stesso nome o codice non si toccano, e un cliente, una scelta rapida o "
-"un materiale diventa centrale solo se lo è anche l'azienda o il ruolo "
-"a cui si riferisce. L'operazione non si annulla."
-msgstr ""
-"Un elemento central lo ven todos los dispositivos de la organización y "
-"solo lo modifican administradores y responsables. Las sedes y los "
-"contactos de una empresa o de un cliente lo siguen. Los elementos ya "
-"centrales con el mismo nombre o código no se tocan, y un cliente, una "
-"selección rápida o un material pasa a ser central solo si lo es "
-"también la empresa o el rol al que se refiere. La operación no se "
-"puede deshacer."
-
-msgid "Diventano centrali"
-msgstr "Pasan a ser centrales"
-
-msgid "Nessuna voce può diventare centrale."
-msgstr "Ningún elemento puede pasar a ser central."
-
-msgid "Restano personali"
-msgstr "Siguen siendo personales"
-
-#, python-format
-msgid "Rendi centrale %(n)s voce"
-msgid_plural "Rendi centrali %(n)s voci"
-msgstr[0] "Hacer central %(n)s elemento"
-msgstr[1] "Hacer centrales %(n)s elementos"
-
-#, python-format
-msgid ""
-"«%(n)s» è archiviata: le voci archiviate"
-" restano personali"
-msgstr ""
-"«%(n)s» está archivada: los elementos ar"
-"chivados siguen siendo personales"
-
-msgid "pianificato"
-msgstr "planificado"
-
-msgid "manuale"
-msgstr "manual"

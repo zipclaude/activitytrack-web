@@ -34,15 +34,38 @@ def _parse_dt(text):
     if not text:
         return None
     try:
-        return timezone.make_aware(datetime.fromisoformat(text), timezone.get_current_timezone())
+        when = datetime.fromisoformat(text)
+        if not 1970 < when.year < 9000:
+            # out of what the clocks and the database can hold
+            raise ValueError(text)
+        return timezone.make_aware(when, timezone.get_current_timezone())
     except ValueError:
         raise ops.OpError(_("data e ora non valide")) from None
 
 
-def _pick(user, model, uid):
+def _need_dt(text):
+    """The same, required."""
+    when = _parse_dt(text)
+    if when is None:
+        raise ops.OpError(_("data e ora non valide"))
+    return when
+
+
+def _keep_dt(text, stored):
+    """The time typed for one [stored]: the same minute is no change, its seconds stay."""
+    when = _parse_dt(text)
+    if when and stored and timezone.localtime(stored).replace(tzinfo=None, second=0, microsecond=0) == when.replace(tzinfo=None, second=0, microsecond=0):
+        return stored
+    return when
+
+
+def _pick(user, model, uid, current=None):
+    """The master record chosen in a form; [current], the one the activity has, whoever's and even archived."""
     uid = data.parse_uid(uid)
     if uid is None:
         return None
+    if current is not None and current.uid == uid:
+        return current
     return data.masters(user, model).filter(uid=uid).first()
 
 
@@ -83,6 +106,11 @@ def _rows(entries):
             "expenses": sum(x.amount_cents for x in exps.get(e.uid, [])),
         })
     return out
+
+
+def _only_planned(policy):
+    """The policy lets activities start from a to-do only."""
+    return policy.get("entries", {}).get("source") in ("plannedOnly", "todosOnly")
 
 
 def _allowed(e):
@@ -177,26 +205,34 @@ def entry_new(request):
     fixed = data.owner_times_fixed_for(user)
     todo_uid = data.parse_uid(request.GET.get("todo") or request.POST.get("todo"))
     todo = data.todos(user).filter(uid=todo_uid).first() if todo_uid else None
+    current = (todo.company, todo.client, todo.role) if todo else (None, None, None)
     if request.method == "POST":
+        from policies.effective import merged
+
         p = request.POST
         try:
-            client = _pick(user, Client, p.get("client"))
-            company = client.company if client and client.company_id else _pick(user, Company, p.get("company"))
-            kwargs = {"company": company, "client": client, "role": _pick(user, Role, p.get("role")), "activity": p.get("activity", "").strip(), "todo": todo}
+            client = _pick(user, Client, p.get("client"), current[1])
+            company = client.company if client and client.company_id else _pick(user, Company, p.get("company"), current[0])
+            kwargs = {"company": company, "client": client, "role": _pick(user, Role, p.get("role"), current[2]),
+                      "activity": p.get("activity", "").strip(), "todo": todo}
+            if todo is None and _only_planned(merged(user)):
+                raise ops.OpError(_("la policy permette di iniziare solo da una voce Da fare"))
             if fixed and p.get("when") in ("started", "past"):
                 raise ops.OpError(_("la policy non consente di scegliere gli orari"))
             if p.get("when") == "past":
-                e = ops.record_past(user, start_at=_parse_dt(p.get("start")), end_at=_parse_dt(p.get("end")), **kwargs)
+                e = ops.record_past(user, start_at=_need_dt(p.get("start")), end_at=_need_dt(p.get("end")), **kwargs)
             else:
-                e = ops.start(user, at=_parse_dt(p.get("start")) if p.get("when") == "started" else None, **kwargs)
+                e = ops.start(user, at=_need_dt(p.get("start")) if p.get("when") == "started" else None, **kwargs)
             return redirect("entry", uid=e.uid)
-        except (ops.OpError, TypeError) as e:
+        except (ops.OpError, OverflowError) as e:
             messages.error(request, str(e))
-    initial = {"client": str(todo.client_id or "") if todo else "", "company": str(todo.company_id or "") if todo else "", "activity": todo.activity or "" if todo else ""}
+    initial = {"client": str(todo.client_id or "") if todo else "", "company": str(todo.company_id or "") if todo else "",
+               "role": str(todo.role_id or "") if todo else "", "activity": todo.activity or "" if todo else ""}
     # opened from the agenda for an activity already done: the form comes on "Passata", with the times of the slot
     when = request.GET.get("when") if request.GET.get("when") in ("started", "past") and not fixed else "now"
     return render(request, "web/entry_new.html", {
-        "companies": data.companies(user), "clients": data.clients(user), "roles": data.roles(user),
+        "companies": data.with_current(data.companies(user), current[0]), "clients": data.with_current(data.clients(user), current[1]),
+        "roles": data.with_current(data.roles(user), current[2]),
         "todo": todo, "initial": initial, "fixed": fixed, "when": when,
         "start": _iso_datetime(request.GET.get("start")), "end": _iso_datetime(request.GET.get("end")),
     })
@@ -235,7 +271,7 @@ def _start_trip(user, target, p):
     if client is None and data.clients(target).exists():
         raise ops.OpError(_("scegli il cliente del viaggio"))
     role, activity = _pick(target, Role, p.get("role")), p.get("activity", "").strip()
-    if policy.get("entries", {}).get("source") in ("plannedOnly", "todosOnly") and todo is None:
+    if _only_planned(policy) and todo is None:
         raise ops.OpError(_("la policy permette di iniziare solo da una voce Da fare"))
     when = p.get("when") if p.get("when") in ("now", "started", "past") else "now"
     if target != user and when != "past":
@@ -345,10 +381,14 @@ def entries(request):
         q = q.filter(company__uid=data.parse_uid(g["company"]))
     if data.parse_pk(g.get("person")) is not None:
         q = q.filter(owner_id=data.parse_pk(g["person"]))
-    rows = _rows(list(q.order_by("-created_utc")[:500]))
-    # the state filter is the displayed state (ACTIVITY-MODEL §2.2), not the stored status
+    q = q.order_by("-created_utc")
+    # the state filter is the displayed state (ACTIVITY-MODEL §2.2), not the stored status: before the newest 500 are taken
     if g.get("status") in states.UI:
-        rows = [r for r in rows if r["e"].shown == g["status"]]
+        found = list(q)
+        states.annotate(found)
+        rows = _rows([e for e in found if e.shown == g["status"]][:500])
+    else:
+        rows = _rows(list(q[:500]))
     rows = [r for r in rows if not r["start"] or (data.day_bounds(since)[0] <= r["start"] < data.day_bounds(until)[1])]
     people = data.readable_people(user) if user.profile in (Profile.ADMIN, Profile.MANAGER) or user.is_admin else None
     sort, direction = _entry_order(g, bool(people))
@@ -427,7 +467,8 @@ def busy(request):
     for s in q:
         a, b = max(s.start_utc, start), min(s.end_utc or now, end)
         if b > a:
-            out.append([int((a - start).total_seconds() // 60), int(-(-(b - start).total_seconds() // 60))])
+            up = b.second or b.microsecond
+            out.append([data.wall_minute(a, day, tz), data.wall_minute(b, day, tz) + (1 if up else 0)])
     return JsonResponse({"busy": sorted(out)})
 
 
@@ -525,9 +566,9 @@ def entry(request, uid):
                 # an absence has its own segments only (ACTIVITY-MODEL §1.2); a to-do's are its plan (ops.add_segment)
                 raise ops.OpError(_("azione non consentita in questo stato"))
             if action == "save":
-                client = _pick(user, Client, p.get("client"))
-                company = client.company if client and client.company_id else _pick(user, Company, p.get("company"))
-                role = _pick(user, Role, p.get("role"))
+                client = _pick(user, Client, p.get("client"), e.client)
+                company = client.company if client and client.company_id else _pick(user, Company, p.get("company"), e.company)
+                role = _pick(user, Role, p.get("role"), e.role)
                 tags = _tags(e, p.get("tags", ""))
                 ops.edit_entry(user, e, {
                     "companyUid": str(company.uid) if company else None, "clientUid": str(client.uid) if client else None,
@@ -546,18 +587,21 @@ def entry(request, uid):
                 if p.get("remove"):
                     ops.remove_segment(user, seg)
                 else:
-                    ops.edit_segment(user, seg, start_at=_parse_dt(p.get("start")), end_at=_parse_dt(p.get("end")), kind=p.get("kind", seg.kind))
+                    start = _keep_dt(p.get("start"), seg.start_utc)
+                    if start is None:
+                        raise ops.OpError(_("data e ora non valide"))
+                    ops.edit_segment(user, seg, start_at=start, end_at=_keep_dt(p.get("end"), seg.end_utc), kind=p.get("kind", seg.kind))
             elif action == "add_segment":
-                ops.add_segment(user, e, start_at=_parse_dt(p.get("start")), end_at=_parse_dt(p.get("end")), kind=p.get("kind", ops.WORK))
+                ops.add_segment(user, e, start_at=_need_dt(p.get("start")), end_at=_need_dt(p.get("end")), kind=p.get("kind", ops.WORK))
             elif action == "expense":
-                cents = round(float(p.get("amount", "0").replace(",", ".")) * 100)
+                cents = data.parse_cents(p.get("amount", "0"))
                 ops.add_expense(user, e, cents=cents, description=p.get("description", ""))
             elif action == "remove_expense":
                 x = get_object_or_404(Expense, entry=e, uid=data.parse_uid(p.get("expense")), deleted=False)
                 ops.delete(user, "expense", x.uid)
             else:
                 raise ops.OpError(_("azione sconosciuta"))
-        except (ops.OpError, ValueError) as err:
+        except (ops.OpError, ValueError, OverflowError) as err:
             messages.error(request, str(err))
         return redirect("entry", uid=e.uid)
     e.refresh_from_db()
@@ -574,7 +618,8 @@ def entry(request, uid):
         "e": e, "can": can, "fix": fix, "segments": segs, "tags_free": _tags_free(e.owner), "tag_names": [t.name for t in data.tags(e.owner)], "d": {k: data.hm(v) for k, v in data.durations(segs).items()},
         "expenses": Expense.objects.filter(entry=e, deleted=False).order_by("created_utc"),
         "attachments": Attachment.objects.filter(entry=e, deleted=False).order_by("created_utc"),
-        "companies": data.companies(user), "clients": data.clients(user), "roles": data.roles(user),
+        "companies": data.with_current(data.companies(user), e.company), "clients": data.with_current(data.clients(user), e.client),
+        "roles": data.with_current(data.roles(user), e.role),
         "complete": A.complete(e, segs), "kinds": [ops.WORK, ops.TRAVEL, ops.PAUSE] if fix else [ops.TRAVEL, ops.PAUSE],
     })
 
@@ -742,7 +787,7 @@ def todo_edit(request, uid=None):
                 kind = p.get("absence_kind") if p.get("absence_kind") in A.ABSENCE_KINDS else \
                     A.absence_kind_of(title) or (todo.absence_kind if todo else A.ABSENCE)
                 label = None if A.absence_kind_of(title) else title or None
-                company = _pick(user, Company, p.get("company"))
+                company = _pick(user, Company, p.get("company"), todo.company if todo else None)
                 if todo and to != todo.owner:
                     raise PermissionDenied
                 # the segments are written anew only when the days or times change
@@ -763,8 +808,8 @@ def todo_edit(request, uid=None):
                                      notes=notes, owner=to)
                 messages.success(request, _("Voce salvata.") if to == user else _("Voce assegnata a %(name)s.") % {"name": to.get_full_name() or to.username})
                 return redirect(back)
-            client = _pick(user, Client, p.get("client"))
-            company = client.company if client and client.company_id else _pick(user, Company, p.get("company"))
+            client = _pick(user, Client, p.get("client"), todo.client if todo else None)
+            company = client.company if client and client.company_id else _pick(user, Company, p.get("company"), todo.company if todo else None)
             due_time = p.get("due_time") or None
             fields = {
                 "activity": title, "notes": p.get("notes", "").strip() or None,
@@ -776,15 +821,16 @@ def todo_edit(request, uid=None):
                 "priority": min(max(int(p["priority"]), 0), A.PRIORITY_MAX) if p.get("priority") else 0,
             }
             with transaction.atomic():
-                # a save that fails leaves the to-do with its owner
+                # saved as its owner's, then given: what they chose for it is what the new owner must see.
+                # A reassignment that fails leaves the to-do as it was
+                saved = ops.save_todo(user, todo.uid if todo else None, fields, owner=todo.owner if todo else to)
                 if todo and to != todo.owner:
                     ops.assign(user, todo, to)
-                saved = ops.save_todo(user, todo.uid if todo else None, fields, owner=to)
             if not todo and to != user:
                 ops.assign(user, Entry.objects.get(uid=saved), to)
             messages.success(request, _("Voce salvata.") if to == user else _("Voce assegnata a %(name)s.") % {"name": to.get_full_name() or to.username})
             return redirect(back)
-        except (ops.OpError, ValueError) as err:
+        except (ops.OpError, ValueError, OverflowError) as err:
             messages.error(request, str(err))
 
     def hhmm(m):
@@ -812,7 +858,8 @@ def todo_edit(request, uid=None):
         "actions": actions, "form_url": "", "field": "action",
         "absence_kinds": [(k, states.ABSENCE_LABELS[k]) for k in A.ABSENCE_KINDS],
         "priorities": states.PRIORITIES, "end_time": end_time, "t": todo,
-        "companies": data.companies(user), "clients": data.clients(user),
+        "companies": data.with_current(data.companies(user), todo.company if todo else None),
+        "clients": data.with_current(data.clients(user), todo.client if todo else None),
         "due_time": hhmm(todo.due_time_min) if todo else "",
         "absence": absence, "plan_end": plan_end, "plan_date": plan_date, "plan_time": plan_time, "duration": duration,
         "done": bool(todo and todo.status == EntryStatus.CLOSED and not absence),

@@ -59,31 +59,40 @@ def index(request, kind="aziende"):
     })
 
 
-def _color(p):
-    """The colour chosen among the app's palette, None for no colour."""
-    color = p.get("color", "")
-    return int(color) if color and int(color) in {c for c, _l in PALETTE} else None
+def _color(p, rec=None):
+    """The colour chosen among the app's palette or the one [rec] has (set elsewhere), None for no colour."""
+    now = rec.color if rec else None
+    if "color" not in p:
+        return now
+    color = p["color"]
+    return int(color) if color and int(color) in {now, *(c for c, _l in PALETTE)} else None
 
 
-def _fields(request, model):
+def _fields(request, model, rec=None):
     p = request.POST
     user = request.user
     if model is Company:
-        return {"name": p.get("name", "").strip(), "archived": bool(p.get("archived")), "color": _color(p),
+        return {"name": p.get("name", "").strip(), "archived": bool(p.get("archived")), "color": _color(p, rec),
                 "externalCode": p.get("external_code", "").strip() or None}
     if model is Client:
         company = data.masters(user, Company).filter(uid=data.parse_uid(p.get("company"))).first() if p.get("company") else None
-        return {"name": p.get("name", "").strip(), "archived": bool(p.get("archived")), "companyUid": str(company.uid) if company else None,
-                "color": _color(p), "externalCode": p.get("external_code", "").strip() or None}
+        chosen = {"companyUid": str(company.uid) if company else None}
+        if rec and data.parse_uid(p.get("company")) == rec.company_id:
+            chosen = {}
+        elif company and company.owner_id and (rec.owner_id is None if rec else user.can_edit_central and p.get("central")):
+            # everybody gets the client, only its owner the company
+            raise ops.OpError(_("«%(n)s» è personale: va resa centrale prima, o insieme") % {"n": company.name})
+        return {"name": p.get("name", "").strip(), "archived": bool(p.get("archived")), **chosen,
+                "color": _color(p, rec), "externalCode": p.get("external_code", "").strip() or None}
     if model is Role:
         return {"name": p.get("name", "").strip(), "archived": bool(p.get("archived"))}
     if model is Tag:
-        return {"name": tag_name(p.get("name", "")), "archived": bool(p.get("archived")), "color": _color(p)}
+        return {"name": tag_name(p.get("name", "")), "archived": bool(p.get("archived")), "color": _color(p, rec)}
     if model is Preset:
         return {"text": p.get("text", "").strip()}
-    cents = p.get("unit_cost", "").replace(",", ".").strip()
+    cost = p.get("unit_cost", "").strip()
     return {"name": p.get("name", "").strip(), "archived": bool(p.get("archived")), "unit": p.get("unit", "").strip() or None,
-            "unitCostCents": round(float(cents) * 100) if cents else None}
+            "unitCostCents": data.parse_cents(cost) if cost else None}
 
 
 @login_required
@@ -93,13 +102,18 @@ def edit(request, kind, uid=None):
     rec = get_object_or_404(data.masters(user, model), uid=uid) if uid else None
     if rec is not None and not (rec.owner_id == user.pk or (rec.owner_id is None and user.can_edit_central)):
         raise PermissionDenied
+    in_use = False
     if request.method == "POST":
         try:
+            if request.POST.get("archive") and rec and hasattr(rec, "archived"):
+                ops.put(user, type_, rec.uid, {"archived": True})
+                messages.success(request, _("Archiviata."))
+                return redirect("masters", kind=kind)
             if request.POST.get("delete") and rec:
                 ops.delete(user, type_, rec.uid)
                 messages.success(request, _("Eliminato."))
                 return redirect("masters", kind=kind)
-            fields = _fields(request, model)
+            fields = _fields(request, model, rec)
             if not (fields.get("name") or fields.get("text")):
                 raise ops.OpError(_("il nome è obbligatorio"))
             central = rec is None and bool(request.POST.get("central")) and user.can_edit_central
@@ -111,10 +125,13 @@ def edit(request, kind, uid=None):
             messages.success(request, _("Salvato."))
             return redirect("masters", kind=kind)
         except (ops.OpError, ValueError) as err:
+            in_use = isinstance(err, ops.InUse)
             messages.error(request, str(err))
     return render(request, "web/master_edit.html", {
-        "kind": kind, "title": title, "r": rec, "model": model.__name__, "companies": data.companies(user),
-        "can_central": user.can_edit_central and rec is None, "palette": PALETTE,
+        "kind": kind, "title": title, "r": rec, "model": model.__name__, "in_use": in_use and not rec.archived,
+        "companies": data.with_current(data.companies(user), rec.company if model is Client and rec else None),
+        "can_central": user.can_edit_central and rec is None,
+        "palette": PALETTE + ([(rec.color, _("colore attuale"))] if getattr(rec, "color", None) not in (None, *(c for c, _l in PALETTE)) else []),
         "can_promote": rec is not None and rec.owner_id == user.pk and user.can_edit_central,
     })
 

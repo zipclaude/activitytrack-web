@@ -122,6 +122,11 @@ class Day:
         return sum(x.seconds for x in self.absences)
 
 
+def _seconds(start, end):
+    """Elapsed seconds: two datetimes of one zone subtract by their wall clock, an hour off when it changes."""
+    return int(end.timestamp() - start.timestamp())
+
+
 def _split(start, end, tz):
     """[start, end) cut at every local midnight: (day, start, end)."""
     out = []
@@ -163,9 +168,9 @@ def lines(entry, segments, rules, now, tz):
         secs = {"WORK": 0, "TRAVEL": 0}
         for kind, a, b in parts:
             if kind in secs:
-                secs[kind] += int((b - a).total_seconds())
+                secs[kind] += _seconds(a, b)
         first, last = min(p[1] for p in parts), max(p[2] for p in parts)
-        pause = int((last - first).total_seconds()) - secs["WORK"] - secs["TRAVEL"]
+        pause = _seconds(first, last) - secs["WORK"] - secs["TRAVEL"]
         out.append(Line(
             entry, day, first, last, secs["WORK"], secs["TRAVEL"], max(pause, 0),
             rules.work.apply(secs["WORK"]), rules.travel.apply(secs["TRAVEL"]), rules.pause.apply(max(pause, 0)),
@@ -225,7 +230,7 @@ def absence_lines(absent, since, until, tz):
                 if line is None:
                     line = by[(sg.entry_id, day)] = AbsenceLine(sg.entry, day, a, b)
                 line.start, line.end = min(line.start, a), max(line.end, b)
-                line.seconds += int((b - a).total_seconds())
+                line.seconds += _seconds(a, b)
     return list(by.values())
 
 

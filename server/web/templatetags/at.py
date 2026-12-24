@@ -61,6 +61,12 @@ def eur(cents):
 
 
 @register.filter
+def amount(cents):
+    """Cents as typed in a field: 12,50."""
+    return "" if cents is None else f"{cents / 100:.2f}".replace(".", ",")
+
+
+@register.filter
 def color(value):
     """#rrggbb of a 0xRRGGBB master-data colour."""
     return f"#{value & 0xFFFFFF:06x}" if isinstance(value, int) else ""

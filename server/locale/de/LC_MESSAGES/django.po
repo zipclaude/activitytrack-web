@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ActivityTrack Web\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 07:32+0100\n"
+"POT-Creation-Date: 2026-12-24 19:23+0100\n"
 "PO-Revision-Date: 2026-11-15 12:00+0100\n"
 "Last-Translator: ActivityTrack\n"
 "Language-Team: German\n"
@@ -775,6 +775,37 @@ msgstr "Datenverwaltung"
 msgid "Assenza"
 msgstr "Abwesenheit"
 
+msgid "Aziende"
+msgstr "Firmen"
+
+msgid "Ruoli"
+msgstr "Rollen"
+
+msgid "Tag"
+msgstr "Tags"
+
+msgid "Clienti"
+msgstr "Kunden"
+
+msgid "Scelte rapide"
+msgstr "Schnellauswahl"
+
+msgid "Materiali"
+msgstr "Material"
+
+#, python-format
+msgid "«%(n)s» è archiviata: le voci archiviate restano personali"
+msgstr "„%(n)s“ ist archiviert: archivierte Einträge bleiben persönlich"
+
+#, python-format
+msgid "«%(n)s» è personale: va resa centrale prima, o insieme"
+msgstr "„%(n)s“ ist persönlich: zuerst oder zusammen zentral machen"
+
+#, python-format
+msgid "esiste già una voce centrale con lo stesso nome o codice: «%(n)s»"
+msgstr ""
+"es gibt schon einen zentralen Eintrag mit demselben Namen oder Code: „%(n)s“"
+
 msgid "▲ Prima"
 msgstr "▲ Davor"
 
@@ -853,23 +884,8 @@ msgstr "indigo"
 msgid "marrone"
 msgstr "braun"
 
-msgid "Aziende"
-msgstr "Firmen"
-
-msgid "Clienti"
-msgstr "Kunden"
-
-msgid "Ruoli"
-msgstr "Rollen"
-
-msgid "Tag"
-msgstr "Tags"
-
-msgid "Scelte rapide"
-msgstr "Schnellauswahl"
-
-msgid "Materiali"
-msgstr "Material"
+msgid "Archiviata."
+msgstr "Archiviert."
 
 msgid "Eliminato."
 msgstr "Gelöscht."
@@ -879,6 +895,21 @@ msgstr "Der Name ist erforderlich"
 
 msgid "Salvato."
 msgstr "Gespeichert."
+
+msgid "colore attuale"
+msgstr "aktuelle Farbe"
+
+#, python-format
+msgid "%(n)d voce è diventata centrale."
+msgid_plural "%(n)d voci sono diventate centrali."
+msgstr[0] "%(n)d Eintrag ist zentral geworden."
+msgstr[1] "%(n)d Einträge sind zentral geworden."
+
+#, python-format
+msgid "%(n)d voce è rimasta personale."
+msgid_plural "%(n)d voci sono rimaste personali."
+msgstr[0] "%(n)d Eintrag ist persönlich geblieben."
+msgstr[1] "%(n)d Einträge sind persönlich geblieben."
 
 #, python-format
 msgid "esiste già un tag «%(n)s»"
@@ -944,6 +975,15 @@ msgstr ""
 msgid "la voce è stata eliminata"
 msgstr "der Eintrag wurde gelöscht"
 
+#, python-format
+msgid ""
+"«%(n)s» è in uso: non si può eliminare. Archiviandola sparisce dalle scelte "
+"e resta dov'è usata."
+msgstr ""
+"„%(n)s“ wird verwendet und kann nicht gelöscht werden. Archiviert "
+"verschwindet der Eintrag aus der Auswahl und bleibt dort, wo er verwendet "
+"wird."
+
 msgid "la voce non è più da fare"
 msgstr "der Eintrag ist nicht mehr offen"
 
@@ -976,6 +1016,14 @@ msgstr "es gibt keine Hinfahrt, die auf der Rückfahrt wiederholt werden könnte
 
 msgid "i giorni non sono validi"
 msgstr "die Tage sind ungültig"
+
+#, python-format
+msgid ""
+"«%(n)s» è personale di chi ha la voce: va resa centrale, o tolta dalla voce, "
+"prima di assegnarla"
+msgstr ""
+"„%(n)s“ gehört persönlich zu der Person, die die Aufgabe hat: vor dem "
+"Zuweisen zentral machen oder aus der Aufgabe entfernen"
 
 msgid "chi la riceve ha già un'attività con la stessa chiave esterna"
 msgstr ""
@@ -1368,9 +1416,6 @@ msgstr "Nur die Tags der Stammdaten:"
 msgid "Orari"
 msgstr "Zeiten"
 
-msgid "Tipo"
-msgstr "Art"
-
 msgid "in corso"
 msgstr "läuft"
 
@@ -1549,8 +1594,17 @@ msgid "Centrale: la vedono tutti, la modificano amministratori e responsabili"
 msgstr ""
 "Zentral: Alle sehen sie, Administratoren und Verantwortliche bearbeiten sie"
 
+msgid "Rendi centrale"
+msgstr "Zentral machen"
+
+msgid "Archivia"
+msgstr "Archivieren"
+
 msgid "Eliminare? Si elimina anche sui dispositivi."
 msgstr "Löschen? Es wird auch auf den Geräten gelöscht."
+
+msgid "Rendi centrali le mie"
+msgstr "Meine zentral machen"
 
 msgid "archiviata"
 msgstr "archiviert"
@@ -1563,6 +1617,40 @@ msgstr "zentral"
 
 msgid "Nessun elemento."
 msgstr "Keine Einträge."
+
+msgid "Rendi centrali le mie anagrafiche"
+msgstr "Meine Stammdaten zentral machen"
+
+msgid ""
+"Una voce centrale la vedono tutti i dispositivi dell'organizzazione e la "
+"modificano solo amministratori e responsabili. Le sedi e i contatti di "
+"un'azienda o di un cliente la seguono. Le voci già centrali con lo stesso "
+"nome o codice non si toccano, e un cliente, una scelta rapida o un materiale "
+"diventa centrale solo se lo è anche l'azienda o il ruolo a cui si riferisce. "
+"L'operazione non si annulla."
+msgstr ""
+"Ein zentraler Eintrag ist auf allen Geräten der Organisation sichtbar und "
+"wird nur von Administratoren und Verantwortlichen geändert. Die Standorte "
+"und Kontakte einer Firma oder eines Kunden gehen mit. Bereits zentrale "
+"Einträge mit demselben Namen oder Code bleiben unberührt, und ein Kunde, "
+"eine Schnellauswahl oder ein Material wird nur zentral, wenn auch die Firma "
+"oder die Rolle, auf die er sich bezieht, zentral ist. Das lässt sich nicht "
+"rückgängig machen."
+
+msgid "Diventano centrali"
+msgstr "Werden zentral"
+
+#, python-format
+msgid "Rendi centrale %(n)s voce"
+msgid_plural "Rendi centrali %(n)s voci"
+msgstr[0] "%(n)s Eintrag zentral machen"
+msgstr[1] "%(n)s Einträge zentral machen"
+
+msgid "Nessuna voce può diventare centrale."
+msgstr "Kein Eintrag kann zentral werden."
+
+msgid "Restano personali"
+msgstr "Bleiben persönlich"
 
 msgid "Cambia password"
 msgstr "Passwort ändern"
@@ -1730,6 +1818,9 @@ msgstr ""
 
 msgid "Assenze"
 msgstr "Abwesenheiten"
+
+msgid "Tipo"
+msgstr "Art"
 
 msgid "Giorni"
 msgstr "Tage"
@@ -2094,6 +2185,24 @@ msgstr "Pause"
 msgid "assenza"
 msgstr "Abwesenheit"
 
+msgid "pianificato"
+msgstr "geplant"
+
+msgid "manuale"
+msgstr "manuell"
+
+msgid "Foto"
+msgstr "Foto"
+
+msgid "Nota vocale"
+msgstr "Sprachnotiz"
+
+msgid "Scontrino"
+msgstr "Beleg"
+
+msgid "File"
+msgstr "Datei"
+
 msgid "Le due password sono diverse."
 msgstr "Die beiden Passwörter sind verschieden."
 
@@ -2144,17 +2253,8 @@ msgstr "Kopplung von «%(name)s» widerrufen."
 msgid "data e ora non valide"
 msgstr "ungültiges Datum und ungültige Uhrzeit"
 
-msgid "Foto"
-msgstr "Foto"
-
-msgid "Nota vocale"
-msgstr "Sprachnotiz"
-
-msgid "Scontrino"
-msgstr "Beleg"
-
-msgid "File"
-msgstr "Datei"
+msgid "la policy permette di iniziare solo da una voce Da fare"
+msgstr "die Richtlinie erlaubt Tätigkeiten nur ausgehend von einer Aufgabe"
 
 msgid "la policy non consente di scegliere gli orari"
 msgstr "die Richtlinie erlaubt nicht, die Zeiten zu wählen"
@@ -2174,9 +2274,6 @@ msgstr "wähle die Firma der Reise"
 
 msgid "scegli il cliente del viaggio"
 msgstr "wähle den Kunden der Reise"
-
-msgid "la policy permette di iniziare solo da una voce Da fare"
-msgstr "die Richtlinie erlaubt Tätigkeiten nur ausgehend von einer Aufgabe"
 
 msgid "per un'altra persona si può registrare solo un viaggio già fatto"
 msgstr ""
@@ -2228,79 +2325,3 @@ msgstr "Eintrag gespeichert."
 #, python-format
 msgid "Voce assegnata a %(name)s."
 msgstr "Eintrag zugewiesen an %(name)s."
-
-#, python-format
-msgid "«%(n)s» è personale: va resa centrale prima, o insieme"
-msgstr "„%(n)s“ ist persönlich: zuerst oder zusammen zentral machen"
-
-#, python-format
-msgid "esiste già una voce centrale con lo stesso nome o codice: «%(n)s»"
-msgstr ""
-"es gibt schon einen zentralen Eintrag mit demselben Namen oder Code: "
-"„%(n)s“"
-
-#, python-format
-msgid "%(n)d voce è diventata centrale."
-msgid_plural "%(n)d voci sono diventate centrali."
-msgstr[0] "%(n)d Eintrag ist zentral geworden."
-msgstr[1] "%(n)d Einträge sind zentral geworden."
-
-#, python-format
-msgid "%(n)d voce è rimasta personale."
-msgid_plural "%(n)d voci sono rimaste personali."
-msgstr[0] "%(n)d Eintrag ist persönlich geblieben."
-msgstr[1] "%(n)d Einträge sind persönlich geblieben."
-
-msgid "Rendi centrali le mie"
-msgstr "Meine zentral machen"
-
-msgid "Rendi centrale"
-msgstr "Zentral machen"
-
-msgid "Rendi centrali le mie anagrafiche"
-msgstr "Meine Stammdaten zentral machen"
-
-msgid ""
-"Una voce centrale la vedono tutti i dispositivi dell'organizzazione e "
-"la modificano solo amministratori e responsabili. Le sedi e i contatti "
-"di un'azienda o di un cliente la seguono. Le voci già centrali con lo "
-"stesso nome o codice non si toccano, e un cliente, una scelta rapida o "
-"un materiale diventa centrale solo se lo è anche l'azienda o il ruolo "
-"a cui si riferisce. L'operazione non si annulla."
-msgstr ""
-"Ein zentraler Eintrag ist auf allen Geräten der Organisation sichtbar "
-"und wird nur von Administratoren und Verantwortlichen geändert. Die "
-"Standorte und Kontakte einer Firma oder eines Kunden gehen mit. "
-"Bereits zentrale Einträge mit demselben Namen oder Code bleiben "
-"unberührt, und ein Kunde, eine Schnellauswahl oder ein Material wird "
-"nur zentral, wenn auch die Firma oder die Rolle, auf die er sich "
-"bezieht, zentral ist. Das lässt sich nicht rückgängig machen."
-
-msgid "Diventano centrali"
-msgstr "Werden zentral"
-
-msgid "Nessuna voce può diventare centrale."
-msgstr "Kein Eintrag kann zentral werden."
-
-msgid "Restano personali"
-msgstr "Bleiben persönlich"
-
-#, python-format
-msgid "Rendi centrale %(n)s voce"
-msgid_plural "Rendi centrali %(n)s voci"
-msgstr[0] "%(n)s Eintrag zentral machen"
-msgstr[1] "%(n)s Einträge zentral machen"
-
-#, python-format
-msgid ""
-"«%(n)s» è archiviata: le voci archiviate"
-" restano personali"
-msgstr ""
-"„%(n)s“ ist archiviert: archivierte Eint"
-"räge bleiben persönlich"
-
-msgid "pianificato"
-msgstr "geplant"
-
-msgid "manuale"
-msgstr "manuell"
