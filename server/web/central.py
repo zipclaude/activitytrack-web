@@ -85,7 +85,8 @@ def plan(user, uid=None):
         mine = model.objects.filter(org=user.org, owner=user, deleted=False).select_related(*_fks(model))
         if uid is not None:
             mine = mine.filter(uid=uid)
-        for rec in mine.order_by("name" if hasattr(model, "name") else "text"):
+        # by name whatever the database's collation; of two that differ in case only the older one goes first
+        for rec in sorted(mine, key=lambda r: (_text(label(r)), r.rev, r.pk)):
             retired = getattr(rec, "archived", False)
             if retired and uid is None:
                 # the archived are left personal without a word, as they are in every list
