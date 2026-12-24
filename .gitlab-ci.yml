@@ -40,7 +40,7 @@ test:
       - DB: [sqlite, postgresql]
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends git ca-certificates python3 python3-django python3-segno python3-argon2 python3-psycopg python3-cryptography python3-whitenoise gettext
+    - apt-get install -y --no-install-recommends git ca-certificates python3 python3-django python3-segno python3-argon2 python3-psycopg python3-cryptography python3-whitenoise libjs-jquery gettext
     - |
       if [ "$DB" = postgresql ]; then
         apt-get install -y --no-install-recommends postgresql
