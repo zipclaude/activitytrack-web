@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Flavio Visentin <flavio-activitytrack@infraconsulting.it>
 """Records as they travel (docs/SYNC.md §1): wire names and value conversions."""
 
+import math
 import uuid
 from datetime import date, datetime, timezone
 from functools import cache
@@ -118,9 +119,12 @@ class WireField:
             if self.kind == "int":
                 if isinstance(value, bool) or not isinstance(value, int):
                     raise TypeError
+                bits = 63 if isinstance(self.field, models.BigIntegerField) else 31
+                if not -(1 << bits) <= value < 1 << bits:
+                    raise ValueError
                 return value
             if self.kind == "float":
-                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
                     raise TypeError
                 return float(value)
             if self.kind == "text":
@@ -132,10 +136,10 @@ class WireField:
                     return None
                 return value
             return JSON_SHAPES[self.field.name](self.name, value)
-        except (TypeError, ValueError) as e:
+        except (TypeError, ValueError, OverflowError, OSError) as e:
             if isinstance(e, WireError):
                 raise
-            raise WireError(f"{self.name}: bad value {value!r}") from None
+            raise WireError(f"{self.name}: bad value {str(value)[:100]!r}") from None
 
 
 @cache

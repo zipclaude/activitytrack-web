@@ -931,8 +931,13 @@ class ActivityInvariantTests(SyncTestCase):
 
     def test_one_open_segment_at_most(self):
         self.running()
+        res = self.push(self.phone, [self.segment(uid(), self.seg(self.e, "WORK", start=T0 + H)),
+                                     self.segment(uid(), self.seg(self.e, "WORK", start=T0 + 2 * H))])
+        self.assertEqual(self.errors(res), [("invalid", "open_segments")] * 2)
+        # opened without a word on the one the server holds: another node's, merged (§11, issue activitytrack#199)
         res = self.push(self.phone, [self.segment(uid(), self.seg(self.e, "WORK", start=T0 + H))])
-        self.assertEqual(self.errors(res), [("invalid", "open_segments")])
+        self.assertEqual(self.errors(res), ["applied"])
+        self.assertEqual(sorted(o for _k, o, _p in self.stored()[2]), [False, True])
 
     def test_only_the_offending_activity_is_refused(self):
         other = uid()
@@ -1028,11 +1033,15 @@ class ActivityInvariantTests(SyncTestCase):
         res = self.push(self.phone, [self.segment(s, {"endUtcMs": None}, T0 + 1), self.entry(T0 + 1, mode="WORK")])
         self.assertEqual(self.errors(res), [("invalid", "closed_open_segment")] * 2)
         self.assertEqual(self.stored(), ("CLOSED", None, [("WORK", False, False)]))
-        # a stop that leaves the segment open
-        self.running()
-        res = self.push(self.phone, [self.entry(T0 + 1, status="CLOSED", closedUtcMs=T0 + H)])
-        self.assertEqual(self.errors(res), [("invalid", "closed_open_segment")])
+        # a stop that sends the segment and leaves it open
+        s = self.running()
+        res = self.push(self.phone, [self.segment(s, {"note": "x"}, T0 + 1), self.entry(T0 + 1, status="CLOSED", closedUtcMs=T0 + H)])
+        self.assertEqual(self.errors(res), [("invalid", "closed_open_segment")] * 2)
         self.assertEqual(self.stored(), ("RUNNING", "WORK", [("WORK", True, False)]))
+        # one that says nothing of it: opened by another node, it ends with the activity (§11, issue activitytrack#199)
+        res = self.push(self.phone, [self.entry(T0 + 1, status="CLOSED", closedUtcMs=T0 + H)])
+        self.assertEqual(self.errors(res), ["applied"])
+        self.assertEqual(self.stored(), ("CLOSED", None, [("WORK", False, False)]))
 
     def test_a_todo_has_no_real_segment(self):
         p1, p2 = self.todo_with_plan()

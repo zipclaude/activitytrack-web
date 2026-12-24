@@ -173,7 +173,11 @@ def pull(request):
         limit = min(max(int(request.GET.get("limit", "500")), 1), 500)
     except ValueError:
         return _error(400, "invalid")
-    result = engine.pull(request.device.user, cursor, limit)
+    try:
+        result = engine.pull(request.device.user, cursor, limit)
+    except engine.CursorAhead as e:
+        # the database went back to a backup (docs/SYNC.md §5): the device sends what it holds again
+        return JsonResponse({"error": "cursor_ahead", "rev": e.rev}, status=409)
     result["records"] = [compat.to_client(r, request.schema) for r in result["records"]]
     if not result["more"]:
         Device.objects.filter(pk=request.device.pk).update(cursor=result["cursor"])
@@ -258,10 +262,13 @@ def files(request, uid):
         claimed = request.headers.get("X-Sha256", "").lower()
         if (claimed and claimed != digest) or (att.sha256 and att.sha256 != digest):
             raise ValueError("sha256_mismatch")
+        os.replace(tmp, path)
     except ValueError as e:
-        os.unlink(tmp)
         return _error(413, "too_large") if str(e) == "too_large" else _error(400, "sha256_mismatch")
-    os.replace(tmp, path)
+    finally:
+        # refused, or the phone went away meanwhile
+        if os.path.exists(tmp):
+            os.unlink(tmp)
     with transaction.atomic():
         rev = engine.next_rev(user.org)
         Attachment.objects.filter(pk=att.pk).update(has_file=True, sha256=digest, size=size, rev=rev)

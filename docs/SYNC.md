@@ -66,7 +66,10 @@ A `segment` has `kind` `WORK`, `TRAVEL`, `PAUSE` or `ABSENCE` (absences
 only, never planned, never open) and `planned` (default false; never open,
 never counted). Who assigned a `TODO` activity (`ActivityAssignment`) stays
 on the server; assigning it moves it and its children to the new owner and
-the old owner's phones get them as `gone`.
+the old owner's phones get them as `gone`, until it comes back to them. What
+it names must be visible to the new owner: a personal company, client or role
+refuses the assignment, a personal contact is copied for them (or theirs of the
+same client and name is taken), a material's row keeps its text without the material.
 
 The server refuses a change that would break the model (issue #55): the
 answer is `error: "invalid"` with one of these `detail`s, the rule broken.
@@ -90,7 +93,8 @@ whole push leaves: the push runs in one transaction and, when an activity
 breaks one of them anew, it is applied again without that activity's entry
 and segment changes, which are all answered with that rule (the rest of the
 push is applied). The phone keeps them in its log and sends them again, as
-any refused change. Data already stored that breaks a rule (migrated) is
+any refused change. What the push could not know of is merged first, not
+refused: an open segment another node added meanwhile (§11). Data already stored that breaks a rule (migrated) is
 not refused for that: a change is refused only for a violation it adds, and
 reading and pulling never check. The web's commands follow the same rules,
 each as one push.
@@ -119,7 +123,9 @@ checked against it (its `docs/samples/sync-schema.json`).
 
 Each changed field carries the time of the change (`changed_utc_ms` of the
 trigger), corrected by the phone's clock offset: the difference between
-the request's `deviceTime` and the server's clock when it arrives. The server keeps per record the
+the request's `deviceTime` and the server's clock when it arrives. A phone up to 10
+seconds behind counts as on time: that is the request's journey, and corrected as a
+slow clock it would date a change after the next one, sent by a quicker request. The server keeps per record the
 time of each field's last change (`clock` map) and applies an incoming
 field only when its time is later than the stored one: **last writer wins,
 field by field**. Times in the future beyond the server's clock are
@@ -130,7 +136,8 @@ clamped to it.
 The server has one counter per organisation. Each record write takes the
 next value as the record's `rev`, in the same transaction, holding the
 counter's row lock until commit, so revisions become visible in order and
-a pull by `rev > cursor` never skips a record committed late.
+a pull by `rev > cursor` never skips a record committed late. An operation
+that writes many records (an assignment, a cascade of deletes) gives each its own.
 
 ## 5. Endpoints
 
@@ -157,7 +164,13 @@ now has it (`applied`, or `conflict` with the server's values when a
 field was refused) or an `error` (unknown type, reference to a record the
 phone cannot see, permission, a rule of the activity model, §1.1). The phone writes the answered records into
 its tables and shadow, deletes the pushed `sync_change` rows, and leaves
-errors in a list shown under Settings → Sync.
+errors in a list shown under Settings → Sync. A change with a value that cannot
+be stored (an instant out of range, a number too large, `NaN`) is `invalid` alone:
+the rest of the push goes through.
+
+A record that names, or comes to name, master data deleted meanwhile brings that
+back, archived; one added to an activity deleted meanwhile is answered as
+`conflict`, deleted. A central record may not name a personal one (`invalid`).
 
 ### `GET sync/pull?cursor=<rev>&limit=500`
 
@@ -168,6 +181,27 @@ errors in a list shown under Settings → Sync.
 ```
 
 Records visible to the device's user with `rev > cursor`, oldest first.
+
+- **A page never cuts a revision in two**, so it may hold more than `limit` records.
+- **A page can be stored by itself**: when one of its records names a live record
+  whose own revision comes in a later page (a client edited after its activities),
+  that record, and what it names in turn, comes in this page too, first in
+  `records` (what is named before what names it), with its real `rev`, which is
+  then above the page's `cursor`. It comes again in its own page: harmless.
+- A reference the device could not follow (a tombstone, somebody else's personal
+  record: left by older servers) is sent as null.
+- **A cursor ahead of the server** (`cursor` above the server's revision: the
+  database was restored from a backup) is answered `409`:
+
+  ```json
+  { "error": "cursor_ahead", "rev": 4650 }
+  ```
+
+  `rev` is the server's revision now. The device then starts again from cursor 0
+  and sends everything it holds, so what the backup lacks comes back. A device
+  that syncs only after new writes have taken the server past its cursor cannot be
+  told: after a restore let every device sync before working on the web.
+
 `gone` lists records that left the user's scope (a `TODO` activity, and its
 children, assigned to someone else, a personal record merged into a central one): the phone
 removes them without echoing a delete. A field still pending in the
@@ -225,6 +259,25 @@ update arriving later is answered as `conflict`, deleted). Children follow
 their parent (entry → segments, expenses…), as on the phone. Tombstones are
 purged after 180 days; a phone whose cursor is older than the purge does a
 full resync (§7).
+
+**Master data in use are not deleted.** A company, client, role, material,
+preset or contact that live records name (or that owns one they name: a
+client's contact, a company's client) stays:
+
+- a device's delete is answered `conflict` with the live record and
+  `"detail": "in_use"`; the device puts it back. It is judged on what the whole
+  push leaves, whatever the order of its changes, so a delete sent together with
+  the change that releases the record goes through. When the live record names
+  another one whose delete the same push asks for later, the answer is
+  `error: "invalid"`, `detail: "in_use"` instead, and the device sends it again
+  at the next sync, when it has that one back;
+- when another live record has the same natural key (§7: the device has merged
+  the two), what still names the deleted one passes to it and the delete goes through;
+- the web refuses it and offers to archive the record.
+
+A segment or attachment an expense names can be deleted: the expense stays
+without it, as on the phone. Records deleted by a server older than this rule and
+still in use came back, archived, with the update (`records/migrations/0012`).
 
 ## 7. First sync of a phone
 
@@ -286,9 +339,11 @@ has that fingerprint is valid, no CA is involved.
   management server) is unchanged. It pins its own CN: a phone with such a
   pin refuses the server's policy if the CN differs.
 
-A phone keeps its policy until another replaces it, so deleting the
-organisation's last policy in the editor leaves an empty one (next
-revision): the phones then drop the locks they had.
+A phone keeps its policy until another replaces it, so deleting in the editor
+the only policy of somebody (the organisation's, a profile's or their own)
+leaves an empty one (next revision): the phones then drop the locks they had.
+In the same way a user moved out of the profile whose policy was their only
+one gets an empty policy of their own.
 
 ## 9. Pairing
 
@@ -332,7 +387,7 @@ open.
 
 ## 11. Conflicts that need a person
 
-Most conflicts are settled field by field (§3). Two cases are kept and
+Most conflicts are settled field by field (§3). Three cases are kept and
 shown instead (web: banner on the entry; app: notification):
 
 - **two running activities** of one user (one started on the web while the
@@ -341,7 +396,19 @@ shown instead (web: banner on the entry; app: notification):
 - **segments overlapping** after a merge: both kept, the entry is marked
   "da verificare". Commands on it keep working; the mark goes when the
   segments no longer overlap (phone or web). With the times locked by the
-  policy only an admin or the owner's manager fixes them, on the web.
+  policy only an admin or the owner's manager fixes them, on the web;
+- **an open segment the other node did not know of**: a push that would leave a
+  `CLOSED` activity with an open segment, or a `RUNNING` one with two, because
+  of a segment another node opened and the push does not touch. `CLOSED` wins:
+  that segment ends at the activity's `closedUtcMs` (else when the status
+  changed), never before its start. In a `RUNNING` activity the segment begun
+  last stays open, the other ends where it begins, `mode` follows. A segment
+  left without length is deleted. The activity is marked "da verificare", what
+  the merge wrote has new revisions and clocks, and the push's answers carry the
+  records as merged (`conflict` where a field sent was not kept). When the push only
+  closed its own segment while another node had switched, that other segment goes on
+  and `mode` is its kind. A push inconsistent by itself (the open segment is among
+  its changes) is refused (§1.1).
 
 ## 12. Versions and compatibility
 

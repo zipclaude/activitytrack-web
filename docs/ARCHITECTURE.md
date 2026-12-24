@@ -92,7 +92,9 @@ A manager gives to-dos to their team, an admin to anyone with data: the
 to-do becomes the assignee's (their phones pull it, the previous owner's
 drop it as "gone", SYNC.md §5), the server alone remembers who assigned it.
 The assignee works it as their own; the manager still reads and edits it
-on the web.
+on the web. A to-do that names a personal company, client or role of its
+owner cannot be assigned until that is made central or removed; a personal
+contact is copied for the assignee (SYNC.md §1.1).
 
 A user may pair several phones; each phone belongs to one user (no account
 switching in the app).
@@ -126,7 +128,13 @@ natural key (compared without case), or when it points at a personal record
 that is not promoted in the same run (the other users could not resolve the
 reference). It cannot be undone. Merging into an existing central record is what
 a phone's adoption does at its pull (`docs/SYNC.md` §7); the web has no merge
-command.
+command. For the same reason a central record cannot be given a personal one
+(a central client under a personal company).
+
+Master data that activities or other master data use cannot be deleted, on any
+node (`docs/SYNC.md` §6): the web says so and offers to archive them, which
+takes them out of the choices and leaves them where they are used. A form
+still offers what the record has now, archived or personal as it may be.
 
 Imports and plugins on the phone create personal records; when one matches
 a central record by natural key (company name or external code; client
@@ -181,7 +189,8 @@ A Debian package `activitytrack-web` (built in CI on `debian:trixie`):
   `/etc/activitytrack-web/settings.ini`, data (SQLite database,
   attachments) in `/var/lib/activitytrack-web`;
 - a systemd unit for gunicorn (socket under `/run`), a timer for the
-  nightly backup (`pg_dump` or SQLite `.backup` + attachments, 14 kept);
+  nightly backup (`pg_dump` or SQLite `.backup` + attachments, 14 kept; after a
+  restore let every device sync before working on the web, `docs/SYNC.md` §5);
 - an nginx site and an Apache site to adapt (`deploy/nginx-site.conf`,
   `deploy/apache-site.conf`): both proxy to gunicorn's Unix socket;
 - `activitytrack-web-manage setup` creates the organisation and the first admin.
