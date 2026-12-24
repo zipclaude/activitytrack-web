@@ -1,13 +1,14 @@
 # Installation
 
 ActivityTrack Web runs on gunicorn behind nginx or Apache, with SQLite or
-PostgreSQL. Three ways to install it:
+PostgreSQL. Four ways to install it:
 
 | Way | Systems | Updates |
 |---|---|---|
 | [Package](#1-debian-and-ubuntu-the-package) | Debian 13 and 14, Ubuntu 24.04 and 26.04 | install the new `.deb` |
 | [Tarball](#2-tarball-or-clone-of-the-repository) `activitytrack-web-<version>.tar.gz` | Debian, Ubuntu, RHEL / Oracle Linux 9, Arch Linux, FreeBSD 14 | unpack the new one over the old |
 | [Clone](#2-tarball-or-clone-of-the-repository) of the repository | the same | `git pull` (or `git checkout v<version>`) |
+| [Container](CONTAINER.md), a guide of its own | Docker, Podman | a new `ATWEB_VERSION` |
 
 The packages and the tarball are on the
 [Releases](https://gitlab.com/activitytrack/activitytrack-web/-/releases) page,

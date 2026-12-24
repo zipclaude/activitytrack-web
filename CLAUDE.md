@@ -112,8 +112,10 @@ docs/SYNC.md           protocol v1: records, triggers on the phone, clocks, revi
 docs/ROADMAP.md        phases and estimates
 CHANGELOG.md           changes per release (behaviour, compatibility, features, security)
 docs/INSTALL.md        installation on trixie, nginx or Apache
+docs/CONTAINER.md      Docker and Podman; a release sets ATWEB_VERSION in deploy/container/env.example
 deploy/                settings.ini.example, systemd service + socket, nginx and Apache sites
-server/atweb/          settings (from settings.ini), urls
+deploy/container/      Containerfile, compose files, env.example, try (docs/CONTAINER.md); tried on GitHub (container.yml)
+server/atweb/          settings (from settings.ini, the environment over it), urls
 server/accounts/       Organization, User (profile, manager, companies), Device, PairingCode; manage.py setup
 server/records/        synced models (Synced base: uid, org, owner, rev, deleted, clock)
 server/sync/           wire.py (names/values), engine.py (apply/push/pull), views.py (API), tests.py
@@ -132,3 +134,5 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 GitHub (`zipclaude/activitytrack-web`) is a backup of the GitLab project: the workflow in `.github/workflows/ci.yml`
 mirrors `.gitlab-ci.yml`; keep them in step. It starts by hand only ("Run workflow", or a push to a branch `ghtest/*`),
 never on pushes, tags or pull requests. GitLab-only: the job `testvm` and the merge request pipelines.
+GitHub-only: `container.yml`, which builds the container image (GitLab's runner has no privileges for it) on `ghtest/*` and on
+every version tag, and pushes it to ghcr.io on a tag; the GitLab job `container` copies it to the project's registry.

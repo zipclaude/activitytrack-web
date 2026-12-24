@@ -40,7 +40,7 @@ test:
       - DB: [sqlite, postgresql]
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends git ca-certificates python3 python3-django python3-segno python3-argon2 python3-psycopg python3-cryptography gettext
+    - apt-get install -y --no-install-recommends git ca-certificates python3 python3-django python3-segno python3-argon2 python3-psycopg python3-cryptography python3-whitenoise gettext
     - |
       if [ "$DB" = postgresql ]; then
         apt-get install -y --no-install-recommends postgresql
@@ -192,6 +192,37 @@ arch:
     - activitytrack-web-manage setup --org Test --admin admin --password 'try-it-once'
     - cd /opt/activitytrack-web/server && ATWEB_CONFIG=/etc/activitytrack-web/settings.ini /opt/activitytrack-web/venv/bin/python manage.py test
 
+# The image is built and tried on GitHub (.github/workflows/container.yml, on the tag the mirror pushes): the runner here has no
+# privileges for it. This job waits for it, checks that it is of this commit and copies it, both architectures, to the
+# project's registry. Not a gate: without GitHub the release goes on, and the job is run again later.
+container:
+  stage: release
+  needs: []
+  image:
+    name: quay.io/skopeo/stable:latest
+    entrypoint: [""]
+  rules:
+    - if: $TESTVM || $CI_COMMIT_BRANCH =~ /^testvm\//
+      when: never
+    - if: $CI_COMMIT_TAG =~ /^v[0-9]/
+  allow_failure: true
+  timeout: 90m
+  variables:
+    FROM: ghcr.io/zipclaude/activitytrack-web
+  script:
+    - V="${CI_COMMIT_TAG#v}"
+    - |
+      for i in $(seq 80); do
+        R=$(skopeo inspect --override-os linux --override-arch amd64 --format '{{index .Labels "org.opencontainers.image.revision"}}' "docker://$FROM:$V" 2>/dev/null) || R=
+        [ "$R" = "$CI_COMMIT_SHA" ] && break
+        echo "not there yet (${R:-no image})"; sleep 60
+      done
+    - test "$R" = "$CI_COMMIT_SHA"
+    - echo "$CI_REGISTRY_PASSWORD" | skopeo login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - skopeo copy --all "docker://$FROM:$V" "docker://$CI_REGISTRY_IMAGE:$V"
+    # "latest" is the last stable release
+    - case "$V" in *-*) ;; *) skopeo copy --all "docker://$FROM:$V" "docker://$CI_REGISTRY_IMAGE:latest" ;; esac
+
 # the files go to the project's Generic Packages and the release links them
 # (permalinks .../-/releases/<tag>/downloads/<file>); a version with a suffix is a beta
 release:
@@ -218,6 +249,7 @@ release:
         echo "ActivityTrack Web $V, the server for ActivityTrack $V."
         echo
         echo "- Debian 13 / 14, Ubuntu 24.04 / 26.04: \`apt install ./activitytrack-web_${V}-${R}-<distro>_all.deb\` (deb13, deb14, ubuntu24.04, ubuntu26.04)"
+        echo "- Docker and Podman: \`$CI_REGISTRY_IMAGE:$V\`, see [docs/CONTAINER.md]($CI_PROJECT_URL/-/blob/v$V/docs/CONTAINER.md)"
         echo "- Other systems (RHEL / Oracle Linux, Arch, FreeBSD) and installs by hand: \`activitytrack-web-$V.tar.gz\` or a clone of the repository"
         echo
         echo "Administrator's manual (it, en): in the documentation release, https://gitlab.com/activitytrack/activitytrack-doc/-/releases/v$V, and in the package \`activitytrack-doc\`."

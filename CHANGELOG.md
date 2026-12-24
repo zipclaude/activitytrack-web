@@ -109,6 +109,10 @@ with 0.9 are in its `CHANGELOG.md`.
   changes owner in place, so the sync needs no change: the phones pull it again as central. Left alone: a record
   whose name or code a central one already has, and one that points at a personal record not promoted with it.
 
+- Container image (amd64, arm64) and compose files for Docker and Podman, with SQLite or a PostgreSQL of their own
+  (docs/CONTAINER.md). Any key of `settings.ini` can come from the environment, `ATWEB_<SECTION>_<KEY>`, or from a file with
+  `_FILE`; new keys `[server] trusted_proxies` (a proxy on another machine) and `serve_static`.
+
 ### Behaviour
 
 - Names as in the app: the Home's group and filter entry "Dettagli mancanti" are "Incompleta" (the state's
